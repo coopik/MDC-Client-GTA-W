@@ -33,6 +33,8 @@ try {
 }
 
 const PARTITION = 'persist:gtaw-mdc'
+const LSPD_PARTITION = 'persist:gtaw-lspd'
+const LSPD_ORIGIN = 'https://lspd.gta.world'
 const MDC_URL = 'https://mdc.gta.world/'
 
 let mainWindow = null
@@ -253,13 +255,18 @@ app.on('web-contents-created', (_event, contents) => {
     } catch (_) {
     }
     contents.setWindowOpenHandler(({ url }) => {
+      const fromLspd = contents.session === session.fromPartition(LSPD_PARTITION)
       try {
-        const host = new URL(url).host
-        if (host === 'gta.world' || host.endsWith('.gta.world')) {
+        const target = new URL(url)
+        const host = target.host
+        const lspdLink = target.origin === LSPD_ORIGIN && !target.username && !target.password
+        if (lspdLink || (!fromLspd && (host === 'gta.world' || host.endsWith('.gta.world')))) {
           if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:openPage', url)
           return { action: 'deny' }
         }
+        if (fromLspd && !['https:', 'http:', 'mailto:'].includes(target.protocol)) return { action: 'deny' }
       } catch (_) {
+        if (fromLspd) return { action: 'deny' }
       }
       shell.openExternal(url)
       return { action: 'deny' }

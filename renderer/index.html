@@ -39,10 +39,11 @@
       <div class="menu-item" data-action="togglestatus" id="mi-status">Status Bar</div>
       <div class="menu-item" data-action="togglesidebar" id="mi-sidebar">MDC Side Panel<span class="accel">F10</span></div>
       <div class="menu-sep"></div>
-      <div class="menu-item" data-action="tabmdc">Mobile Data Computer<span class="accel">Ctrl+1</span></div>
+      <div class="menu-item" data-action="tabmdc">Database<span class="accel">Ctrl+1</span></div>
       <div class="menu-item" data-action="tabpenal">San Andreas Penal Code<span class="accel">Ctrl+2</span></div>
       <div class="menu-item" data-action="tabdepa">Drug Enforcement &amp; Prevention Act of 2020 (DEPA)</div>
       <div class="menu-item" data-action="tabshaft">State Handling of All Firearms and Training Act of 2021 (SHAFT ACT)</div>
+      <div class="menu-item" data-action="tablspd">Portal<span class="accel">Ctrl+5</span></div>
     </div>
   </div>
 
@@ -88,17 +89,18 @@
 </div>
 
 <div id="tabs" class="tabs">
-  <button class="tab active" id="tab-mdc" title="Mobile Data Computer (Ctrl+1)">Mobile Data Computer</button>
+  <button class="tab active" id="tab-mdc" title="Database (Ctrl+1)">Database</button>
   <button class="tab" id="tab-penal" title="San Andreas Penal Code (Ctrl+2)">Penal Code</button>
   <button class="tab" id="tab-depa" title="Drug Enforcement &amp; Prevention Act of 2020 (DEPA)">DEPA</button>
   <button class="tab" id="tab-shaft" title="State Handling of All Firearms and Training Act of 2021 (SHAFT ACT)">SHAFT Act</button>
+  <button class="tab" id="tab-lspd">Portal</button>
   <span id="tab-nav" class="tabnav hidden"></span>
 </div>
 
 <div id="page-bar" class="pagebar"></div>
 
 <div id="p1-status" class="p1status hidden">
-  <div class="p1cell p1unit"><span id="p1-unit">Mobile Data Computer</span></div>
+  <div class="p1cell p1unit"><span id="p1-unit">Database</span></div>
   <div class="p1cell p1cell-grow"><span class="p1lbl">APBs</span><b id="p1-apbs" class="p1num p1num-red">-</b></div>
   <div class="p1cell p1cell-grow"><span class="p1lbl">Pages</span><b id="p1-pages" class="p1num p1num-blue">1</b></div>
   <div class="p1cell p1cell-wide"><span class="p1lbl">Status</span><span id="p1-state">Ready</span></div>
@@ -139,6 +141,14 @@
   </webview>
   <webview id="depa" src="about:blank" partition="persist:gtaw-mdc" preload="../forum-preload.js" class="wv-off" allowpopups></webview>
   <webview id="shaft" src="about:blank" partition="persist:gtaw-mdc" preload="../forum-preload.js" class="wv-off" allowpopups></webview>
+  <template id="lspd-view-template"><webview id="lspd" partition="persist:gtaw-lspd" preload="../forum-preload.js" allowpopups></webview></template>
+  <div id="portal-loading" class="portal-loading hidden" role="status">
+    <div class="portal-loading-panel">
+      <img src="../build/icon.png" alt="" width="28" height="28">
+      <span>Opening Portal…</span>
+      <progress aria-label="Portal loading"></progress>
+    </div>
+  </div>
 </div>
 <div id="record-dock" class="record-dock hidden" aria-label="Minimized records"></div>
 </div>
@@ -148,7 +158,7 @@
   <button class="p1act" id="p1a-forward" title="Forward"><img src="icons/dispatch/forward.svg" alt="">Forward</button>
   <button class="p1act" id="p1a-reload" title="Reload this page"><img src="icons/dispatch/reload.svg" alt="">Reload</button>
   <button class="p1act" id="p1a-map" title="Open the Emergency Map"><img src="icons/dispatch/map.svg" alt="">Emergency Map</button>
-  <button class="p1act" id="p1a-paperwork" title="Open the paperwork generators"><img src="icons/dispatch/report.svg" alt="">Paperwork</button>
+  <button class="p1act" id="p1a-paperwork" title="Open the Portal generators"><img src="icons/dispatch/report.svg" alt="">Paperwork</button>
   <button class="p1act" id="p1a-detach" title="Open this page again as its own page"><img src="icons/dispatch/new-page.svg" alt="">Open as New Page</button>
 </div>
 

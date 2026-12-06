@@ -1,6 +1,6 @@
 # PatrolOne Mobile Client
 
-Version 1.1.3.
+Version 1.1.4.
 
 A plain desktop shell around the real GTA World Web MDC
 (<https://mdc.gta.world/>). The site itself loads in an embedded browser view;
@@ -256,17 +256,14 @@ page changes or navigation.
 
 ### Sounds
 
-Off by default; enable in Tools > Options > Sounds. Short samples live in
-`renderer/sounds`: `click.mp3` for ordinary clicks, `nav.mp3` for navbar and law
-navigation, reload, back and forward, `close.mp3` for closing a dialog or
-dismissing a notification, and `error.mp3` for
-failed actions, failed page loads and error messages from the site. Replace the
-files to change the sounds; the names are fixed.
+Off by default. Enable them in Tools > Options > Sounds. The original sounds
+are in `renderer/sounds`. Each event uses a fixed filename that you can replace
+with your own MP3.
 
 ### Law tabs
 
-The window has four tabs above the page area: Mobile Data Computer, Penal Code,
-DEPA and SHAFT Act (Ctrl+1 through Ctrl+4 by default, also under View). These
+Database, Penal Code, DEPA and SHAFT Act are available under View
+or with Ctrl+1 through Ctrl+4 by default. These
 bindings can be changed or cleared in Keyboard Shortcuts. The Penal Code tab loads the San Andreas
 Penal Code topic from the GTA World forums and strips it down to the code text
 itself: no forum header, navigation, breadcrumbs, footer, author panels, post
@@ -283,6 +280,21 @@ signed in.
 The Search penal code box filters as you type: sections that do not contain the
 text are hidden and the remaining matches are highlighted, with a count in the
 status bar. Clear restores every section.
+
+Original MDC uses the classic reading theme in Penal Code, DEPA, and SHAFT Act.
+
+### Portal
+
+Open **Portal** from the tab strip, the View menu or Ctrl+5. In **Tools >
+Options > Portal page settings**, choose the navigation side, enable compact
+navigation, or change the start page. The Portal uses the selected app skin.
+
+Sign in through the Staff Portal with your GTA World account. The client keeps
+that browser session separate from the MDC and GTA World law tabs. The portal
+shows the boards and topics your character has permission to see. The bottom
+action bar includes Back, Forward, Reload, Emergency Map, and Paperwork.
+Emergency Map opens in Database. Paperwork opens Portal Generators from any tab.
+The Portal sidebar's MDC link returns to the open Database tab.
 
 ### Notification area (tray)
 

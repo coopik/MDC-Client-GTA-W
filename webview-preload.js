@@ -6662,6 +6662,13 @@ document.addEventListener('click', (e) => {
   const t = e && e.target
   if (!t || !t.closest) return
   if (clientNavigation) return
+  const link = t.closest('a[href]')
+  if (link?.closest(NAV_ROOT_SEL) && /^paperwork\b/i.test(labelText(link).trim())) {
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    ipcRenderer.sendToHost('mdt:open-portal-generators')
+    return
+  }
   if (t.closest('.close, [data-dismiss="modal"], [data-notify="dismiss"], .swal2-close')) {
     sendSound('close')
     return

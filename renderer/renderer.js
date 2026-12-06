@@ -28,19 +28,25 @@ const laws = {
   depa: { el: el('depa'), title: 'Drug Enforcement & Prevention Act of 2020 (DEPA)', short: 'DEPA', url: 'https://forum.gta.world/en/topic/30297-drug-enforcement-prevention-act-of-2020-depa/', query: '' },
   shaft: { el: el('shaft'), title: 'State Handling of All Firearms and Training Act of 2021 (SHAFT ACT)', short: 'SHAFT Act', url: 'https://forum.gta.world/en/topic/62646-state-handling-of-all-firearms-and-training-act-of-2021-shaft-act/', query: '' }
 }
+const LSPD_ORIGIN = 'https://lspd.gta.world'
+const PORTAL_START_PAGES = { discussions: 'Discussions', dashboard: 'Dashboard', generators: 'Generators' }
+const PORTAL_GENERATORS_URL = LSPD_ORIGIN + '/panel/generators'
+const lspd = { el: null, title: 'Portal' }
+const referenceTabs = { ...laws, lspd }
 
-function allLawViews() {
-  return Object.values(laws).map((law) => law.el).filter(Boolean)
+function referenceViews() {
+  return Object.values(referenceTabs).map((tab) => tab.el).filter(Boolean)
 }
 const pcBar = el('pc-bar')
 const pcSearch = el('pc-search')
+const portalLoading = el('portal-loading')
 const tabNav = el('tab-nav')
 const quickBar = el('quick-bar')
 const hdrCtl = el('hdr-ctl')
 let activeTab = 'mdc'
 
 function activeView() {
-  return laws[activeTab] ? laws[activeTab].el : wv
+  return referenceTabs[activeTab]?.el || wv
 }
 
 const PAGE_PARTITION = 'persist:gtaw-mdc'
@@ -85,7 +91,7 @@ function pageLabel(page) {
     .replace(/^\s*(MDC|Mobile Data Computer)\s*[-|:]\s*/i, '')
     .replace(/\s*[-|]\s*(MDC|Mobile Data Computer)\s*$/i, '')
     .trim()
-  if (!raw || /^(mdc|mobile data computer)$/i.test(raw)) raw = pathLabel(url) || 'MDC'
+  if (!raw || /^(mdc|mobile data computer)$/i.test(raw)) raw = pathLabel(url) || 'Database'
   return clipLabel(raw)
 }
 
@@ -113,6 +119,41 @@ function openPage(url) {
   showTab('mdc')
   showPage(page.id)
   playSound('click')
+}
+
+function lspdAddress(value) {
+  try {
+    const url = new URL(value)
+    if (url.origin !== LSPD_ORIGIN || url.username || url.password) return null
+    return url
+  } catch (_) {
+    return null
+  }
+}
+
+function shareableLspdAddress() {
+  try {
+    const url = lspdAddress(lspd.el.getURL())
+    if (url && !/^\/(?:panel|portal)\/auth(?:\/|$)/.test(url.pathname)) return url.href
+  } catch (_) {}
+  return portalStartAddress()
+}
+
+function portalStartAddress() {
+  return LSPD_ORIGIN + '/panel/' + view.portalStart
+}
+
+function openPortalGenerators() {
+  let current = false
+  try { current = lspd.el?.getURL() === PORTAL_GENERATORS_URL } catch (_) {}
+  showTab('lspd', current ? undefined : PORTAL_GENERATORS_URL)
+}
+
+const isPaperworkNav = (item) => /^paperwork\b/i.test(item.label)
+
+function openLinkedPage(url) {
+  if (lspdAddress(url)) showTab('lspd', url)
+  else openPage(url)
 }
 
 function clearRecordDocks() {
@@ -322,7 +363,7 @@ function setZoom(next) {
   localStorage.setItem('mdc.zoom', String(zoom))
   const apply = () => {
     zoomFrame = 0
-    allPageViews().concat(allLawViews()).forEach((v) => {
+    allPageViews().concat(referenceViews()).forEach((v) => {
       try { v.setZoomLevel(zoom) } catch (_) {}
     })
     document.dispatchEvent(new Event('mdc:chrome-changed'))
@@ -376,6 +417,9 @@ const view = {
   navBar: prefBool('navBar', true),
   searchBoxes: prefBool('searchBoxes', true),
   quickLinks: prefBool('quickLinks', true),
+  portalNavSide: prefStr('portalNavSide', 'left') === 'right' ? 'right' : 'left',
+  portalCompactNav: prefBool('portalCompactNav', false),
+  portalStart: Object.hasOwn(PORTAL_START_PAGES, prefStr('portalStart', '')) ? prefStr('portalStart', '') : 'discussions',
   sounds: prefBool('sounds', false),
   historyLog: prefBool('historyLog', true),
   historyOnlySubjects: prefBool('historyOnlySubjects', false),
@@ -401,7 +445,7 @@ function renderP1Now() {
     const node = document.getElementById(id)
     if (node && node.textContent !== text) node.textContent = text
   }
-  set('p1-unit', p1State.officer || 'Mobile Data Computer')
+  set('p1-unit', p1State.officer || 'Database')
   set('p1-alerts', String(typeof alertCount === 'number' ? alertCount : 0))
   set('p1-apbs', p1State.apbs === null ? '-' : p1State.apbs.toLocaleString('en-US'))
   set('p1-pages', String(typeof pages !== 'undefined' && pages.length ? pages.length : 1))
@@ -430,10 +474,8 @@ function updateActionBar() {
   } catch (_) {}
   if (back) back.disabled = !canBack
   if (forward) forward.disabled = !canForward
-  ;[['p1a-map', /emergency map/i], ['p1a-paperwork', /paperwork/i]].forEach(([id, match]) => {
-    const button = document.getElementById(id)
-    if (button) button.disabled = !navItems.some((item) => match.test(item.label))
-  })
+  const map = el('p1a-map')
+  if (map) map.disabled = !navItems.some((item) => /emergency map/i.test(item.label))
 }
 
 function applyP1Chrome() {
@@ -441,7 +483,8 @@ function applyP1Chrome() {
   const strip = document.getElementById('p1-status')
   const bar = document.getElementById('p1-actions')
   if (strip) strip.classList.toggle('hidden', !on)
-  if (bar) bar.classList.toggle('hidden', !on)
+  if (bar) bar.classList.toggle('paperwork-only', !on && activeTab !== 'lspd')
+  bar?.classList.remove('hidden')
   if (on) renderP1()
 }
 
@@ -477,7 +520,7 @@ const CLOSE_ACTIONS = {
   signout: true
 }
 
-const NAV_ACTIONS = new Set(['home', 'newpage', 'reload', 'back', 'forward', 'tabmdc', 'tabpenal', 'tabdepa', 'tabshaft'])
+const NAV_ACTIONS = new Set(['home', 'newpage', 'reload', 'back', 'forward', 'tabmdc', 'tabpenal', 'tabdepa', 'tabshaft', 'tablspd'])
 
 const SOUND_GAP = {
   click: 320,
@@ -557,9 +600,11 @@ function renderChecks() {
 
 function pushPresence() {
   if (!window.mdt || typeof window.mdt.setPresence !== 'function') return
-  let where = 'Mobile Data Computer'
+  let where = 'Database'
   try {
-    if (laws[activeTab]) {
+    if (activeTab === 'lspd') {
+      where = lspd.title
+    } else if (laws[activeTab]) {
       where = 'Reading ' + laws[activeTab].short
     } else {
       const page = findPage(activePageId)
@@ -643,9 +688,24 @@ function applySkin() {
     } catch (_) {
     }
   })
-  allLawViews().forEach((v) => {
+  Object.values(laws).forEach(({ el: v }) => {
     try { v.send('mdt:set-skin', view.theme) } catch (_) {}
   })
+  sendPortalSkin()
+}
+
+function sendPortalSkin() {
+  if (!lspd.el) return
+  const style = getComputedStyle(document.body)
+  const variables = [
+    'panel', 'panel-alt', 'header', 'border', 'border-lite', 'field', 'field-border',
+    'text', 'text-muted', 'text-disabled', 'hover', 'sel', 'sel-text', 'btn-face',
+    'btn-hover', 'btn-active', 'danger', 'scroll-track', 'scroll-thumb',
+    'link', 'cad-glass', 'cad-hover', 'cad-nav', 'cad-nav-ink', 'cad-selected', 'cad-rail'
+  ]
+  const colors = Object.fromEntries(variables.map((name) => [name, style.getPropertyValue('--' + name).trim()]))
+  const navigation = { side: view.portalNavSide, compact: view.portalCompactNav }
+  try { lspd.el.send('mdt:portal-skin', { theme: view.theme, colors, navigation }) } catch (_) {}
 }
 
 function applySidebar() {
@@ -885,7 +945,7 @@ function applyDrag() {
     }
   })
   try {
-    allLawViews().forEach((v) => { try { v.send('mdt:set-drag', !!view.dragWindows) } catch (_) {} })
+    referenceViews().forEach((v) => { try { v.send('mdt:set-drag', !!view.dragWindows) } catch (_) {} })
   } catch (_) {
   }
 }
@@ -1323,10 +1383,11 @@ function promptLookup(which) {
 
 const KEY_ACTIONS = [
   { action: 'keyhelp', label: 'Keyboard shortcuts', combo: 'F1' },
-  { action: 'tabmdc', label: 'Mobile Data Computer tab', combo: 'Ctrl+1' },
+  { action: 'tabmdc', label: 'Database tab', combo: 'Ctrl+1' },
   { action: 'tabpenal', label: 'Penal Code tab', combo: 'Ctrl+2' },
   { action: 'tabdepa', label: 'DEPA tab', combo: 'Ctrl+3' },
   { action: 'tabshaft', label: 'SHAFT Act tab', combo: 'Ctrl+4' },
+  { action: 'tablspd', label: 'Portal tab', combo: 'Ctrl+5' },
   { action: 'findnext', label: 'Find next', combo: 'F3' },
   { action: 'reload', label: 'Reload page', combo: 'F5' },
   { action: 'cycletheme', label: 'Next skin', combo: 'F8' },
@@ -1437,7 +1498,8 @@ function sendKeys() {
     let label = item.querySelector('.accel')
     const combo = comboFor(action)
     if (!label && combo) { label = document.createElement('span'); label.className = 'accel'; item.appendChild(label) }
-    if (label) label.textContent = mouseLabel(combo)
+    const text = mouseLabel(combo)
+    if (label && label.textContent !== text) label.textContent = text
   })
   const payload = keysForViews()
   allPageViews().forEach((v) => {
@@ -1447,7 +1509,7 @@ function sendKeys() {
     }
   })
   try {
-    allLawViews().forEach((v) => { try { v.send('mdt:set-keys', payload) } catch (_) {} })
+    referenceViews().forEach((v) => { try { v.send('mdt:set-keys', payload) } catch (_) {} })
   } catch (_) {
   }
 }
@@ -1645,6 +1707,11 @@ function showOptions() {
     '<label class="opt-row' + (locked ? ' opt-off' : '') + '"><input type="checkbox" data-opt="' + key + '"' +
     (view[key] ? ' checked' : '') + (locked ? ' disabled' : '') + '> ' + label + '</label>'
 
+  const selectPortalOption = (key, label, options) =>
+    '<label class="opt-row opt-select">' + label + '<select data-portal-opt="' + key + '">' +
+    Object.entries(options).map(([value, text]) => '<option value="' + value + '"' +
+      (view[key] === value ? ' selected' : '') + '>' + text + '</option>').join('') + '</select></label>'
+
   openDialog('Options',
     '<fieldset class="opt-group"><legend>Appearance</legend>' +
     radio('p1') + radio('p1dark') + radio('aero') +
@@ -1674,6 +1741,12 @@ function showOptions() {
       : 'The navigation bar puts the side panel links in the tab strip next to Penal Code. Turning it on hides and locks the side panel.') +
     '</p>' +
     check('searchBoxes', 'MDC search boxes (Search Person and Search Vehicle)', view.theme === 'off') +
+    '</fieldset>' +
+    '<fieldset class="opt-group"><legend>Portal page settings</legend>' +
+    selectPortalOption('portalNavSide', 'Navigation position', { left: 'Left', right: 'Right' }) +
+    check('portalCompactNav', 'Use compact navigation') +
+    selectPortalOption('portalStart', 'Start page', PORTAL_START_PAGES) +
+    '<p class="opt-note">Choose which page opens when the Portal first opens. Switching tabs keeps your current Portal page.</p>' +
     '</fieldset>' +
     '<fieldset class="opt-group"><legend>Sounds</legend>' +
     check('sounds', 'Interface sounds') +
@@ -1726,8 +1799,22 @@ function showOptions() {
   dialogBody.querySelectorAll('input[data-opt]').forEach((input) => {
     input.addEventListener('change', () => {
       const key = input.getAttribute('data-opt')
+      if (key === 'portalCompactNav') {
+        view[key] = input.checked
+        savePref(key, view[key])
+        sendPortalSkin()
+        return
+      }
       toggle(key)
       if (key === 'historyLog' || key === 'navBar') showOptions()
+    })
+  })
+  dialogBody.querySelectorAll('[data-portal-opt]').forEach((select) => {
+    select.addEventListener('change', () => {
+      const key = select.dataset.portalOpt
+      view[key] = select.value
+      savePref(key, view[key])
+      if (key === 'portalNavSide') sendPortalSkin()
     })
   })
 }
@@ -2130,7 +2217,8 @@ function renderNav() {
   navItems.forEach((item) => {
     const chip = document.createElement('button')
     chip.className = 'navchip' + (item.url === navCurrent ? ' active' : '')
-    chip.title = item.label + '\n' + item.url
+    const link = isPaperworkNav(item) ? PORTAL_GENERATORS_URL : item.url
+    chip.title = item.label + '\n' + link
     const icon = document.createElement('img')
     icon.className = 'navicon'
     icon.src = navIcon(item.label)
@@ -2148,9 +2236,14 @@ function renderNav() {
       badge.className = 'navkey'
       badge.textContent = binding
       chip.appendChild(badge)
-      chip.title = item.label + ' (' + binding + ')\n' + item.url
+      chip.title = item.label + ' (' + binding + ')\n' + link
     }
     chip.addEventListener('click', () => {
+      if (isPaperworkNav(item)) {
+        openPortalGenerators()
+        playSound('nav')
+        return
+      }
       navCurrent = item.url
       showTab('mdc')
       try {
@@ -2163,6 +2256,7 @@ function renderNav() {
     })
     chip.addEventListener('contextmenu', (ev) => {
       ev.preventDefault()
+      if (isPaperworkNav(item)) return openPortalGenerators()
       openPage(item.url)
       setStatus(item.label + ' (new page)')
     })
@@ -2187,33 +2281,38 @@ function setNav(items) {
   updateActionBar()
 }
 
-function showTab(name) {
-  if (name !== activeTab) closeHeaderMenu()
-  activeTab = Object.hasOwn(laws, name) ? name : 'mdc'
+function showTab(name, destination) {
+  if (name !== activeTab) {
+    closeHeaderMenu()
+    if (findOpen()) closeFind()
+  }
+  activeTab = Object.hasOwn(referenceTabs, name) ? name : 'mdc'
+  document.body.classList.toggle('portal-active', activeTab === 'lspd')
+  if (activeTab === 'lspd' && !lspd.el) {
+    mountLspdView(destination || portalStartAddress())
+    destination = undefined
+  }
+  const current = referenceTabs[activeTab]
   const law = laws[activeTab]
-  const penal = !!law
-  Object.entries(laws).forEach(([key, item]) => {
+  Object.entries(referenceTabs).forEach(([key, item]) => {
     const v = item.el
     if (!v) return
     v.classList.toggle('wv-off', key !== activeTab)
-    if (key === activeTab && v.getAttribute('data-loaded') !== '1') {
+    if (key === activeTab && (destination || v.getAttribute('data-loaded') !== '1')) {
       v.setAttribute('data-loaded', '1')
-      try {
-        v.loadURL(item.url)
-      } catch (_) {
-      }
+      loadReference(item, destination || (key === 'lspd' ? portalStartAddress() : item.url))
     }
     const tab = document.getElementById('tab-' + key)
     if (tab) tab.classList.toggle('active', key === activeTab)
   })
   allPageViews().forEach((v) => {
-    if (v) v.classList.toggle('wv-off', penal || v !== wv)
+    if (v) v.classList.toggle('wv-off', !!current || v !== wv)
   })
   renderPageBar()
   renderRecordDock()
-  if (pcBar) pcBar.classList.toggle('hidden', !penal)
+  if (pcBar) pcBar.classList.toggle('hidden', !law)
   const tabMdc = document.getElementById('tab-mdc')
-  if (tabMdc) tabMdc.classList.toggle('active', !penal)
+  if (tabMdc) tabMdc.classList.toggle('active', !current)
   if (law && pcSearch) {
     pcSearch.value = law.query
     pcSearch.placeholder = 'Search ' + law.short
@@ -2221,15 +2320,26 @@ function showTab(name) {
     if (label) label.textContent = 'Search ' + law.short + ':'
   }
   document.dispatchEvent(new Event('mdc:chrome-changed'))
+  applyP1Chrome()
   updateActionBar()
-  setStatus(penal ? law.title : 'Ready')
-  if (penal && pcSearch) pcSearch.focus()
+  setStatus((activeTab === 'lspd' ? lspd.status : current?.title) || 'Ready')
+  pushPresence()
+  if (law && pcSearch) pcSearch.focus()
+}
+
+function loadReference(tab, url) {
+  try {
+    // The guest's did-fail-load event reports navigation failures.
+    tab.el.loadURL(url)?.catch(() => {})
+  } catch (_) {
+    tab.el.setAttribute('data-loaded', '0')
+  }
 }
 
 const actions = {
   home: () => { showTab('mdc'); wv.loadURL(HOME) },
   newpage: () => openPage(HOME),
-  closepage: () => closePage(activePageId),
+  closepage: () => activeTab === 'lspd' ? showTab('mdc') : closePage(activePageId),
   reload: () => activeView().reload(),
   stop: () => activeView().stop(),
   back: () => { const v = activeView(); if (v.canGoBack()) v.goBack() },
@@ -2241,6 +2351,7 @@ const actions = {
   tabpenal: () => showTab('penal'),
   tabdepa: () => showTab('depa'),
   tabshaft: () => showTab('shaft'),
+  tablspd: () => showTab('lspd'),
   penalsignout: async () => {
     const r = await window.mdt.messageBox({
       type: 'warning',
@@ -2285,7 +2396,7 @@ const actions = {
     setStatus('Measuring page layout...')
     wv.send('mdt:layout-report')
   },
-  copyurl: () => navigator.clipboard.writeText(activeView().getURL()).then(() => {
+  copyurl: () => navigator.clipboard.writeText(activeTab === 'lspd' ? shareableLspdAddress() : activeView().getURL()).then(() => {
     setStatus('Address copied')
     playSound('save')
   }),
@@ -2318,6 +2429,7 @@ function run(action) {
   const destination = navItems.find((item) => navAction(item) === action)
   if (destination) {
     playSound('nav')
+    if (isPaperworkNav(destination)) return openPortalGenerators()
     showTab('mdc')
     wv.send('mdt:nav-go', destination.url)
     setStatus(destination.label)
@@ -2443,6 +2555,7 @@ function wirePage(wv, page) {
   on(wv, 'dom-ready', () => {
     try {
       wv.setZoomLevel(zoom)
+      wv.send('mdt:set-keys', keysForViews())
       wv.send('mdt:set-skin', view.theme)
       wv.send('mdt:set-drag', !!view.dragWindows)
       wv.send('mdt:record-dock-sync')
@@ -2507,6 +2620,13 @@ function wirePage(wv, page) {
   })
 
   on(wv, 'ipc-message', (e) => {
+    if (e.channel === 'mdt:open-portal-generators') {
+      if (isActive()) {
+        openPortalGenerators()
+        playSound('nav')
+      }
+      return
+    }
     if(e.channel==='mdt:record-dock') {
       const incoming=Array.isArray(e.args[0])?e.args[0]:[]
       page.recordDock=page.recordDock||[]
@@ -2595,7 +2715,7 @@ function wirePage(wv, page) {
 
 boot('webview', () => {
   pageSeq = 1
-  const first = { id: 'page-1', el: wv, title: 'Mobile Data Computer', url: HOME }
+  const first = { id: 'page-1', el: wv, title: 'Database', url: HOME }
   pages = [first]
   activePageId = first.id
   wirePage(wv, first)
@@ -2629,8 +2749,8 @@ boot('p1-actions', () => {
     setStatus('Emergency Map')
   })
   on(el('p1a-paperwork'), 'click', () => {
-    goNav(/paperwork/i)
-    setStatus('Paperwork Generators')
+    openPortalGenerators()
+    playSound('nav')
   })
   on(el('p1a-detach'), 'click', () => {
     let url = HOME
@@ -2653,7 +2773,7 @@ boot('sizing', () => {
     const w = content.clientWidth
     const h = content.clientHeight
     if (w <= 0 || h <= 0) return
-    ;allPageViews().concat(allLawViews()).forEach((v) => {
+    ;allPageViews().concat(referenceViews()).forEach((v) => {
       if (!v || !v.style) return
       if (v.style.width !== w + 'px') v.style.width = w + 'px'
       if (v.style.height !== h + 'px') v.style.height = h + 'px'
@@ -2741,10 +2861,9 @@ boot('init', () => {
   histLoad()
   keysLoad()
   sendKeys()
-  setInterval(sendKeys, 4000)
   if (view.updateCheck) setTimeout(() => runUpdateCheck(true), 4000)
   applyView()
-  if (window.mdt && window.mdt.onOpenPage) window.mdt.onOpenPage(openPage)
+  if (window.mdt && window.mdt.onOpenPage) window.mdt.onOpenPage(openLinkedPage)
   if (window.mdt && window.mdt.onWake) window.mdt.onWake(wakeViews)
   let played = false
   try {
@@ -2773,7 +2892,7 @@ function bindLawView(key, law) {
   on(pcv, 'dom-ready', () => {
     pcv.setZoomLevel(zoom)
     pcv.send('mdt:set-skin', view.theme)
-    sendKeys()
+    pcv.send('mdt:set-keys', keysForViews())
   })
 
   on(pcv, 'did-start-loading', () => { if (activeTab === key) setStatus('Opening forum.gta.world...') })
@@ -2823,11 +2942,75 @@ boot('law pages', () => {
   Object.entries(laws).forEach(([key, law]) => bindLawView(key, law))
 })
 
+function mountLspdView(url) {
+  const template = el('lspd-view-template')
+  const forum = template.content.firstElementChild.cloneNode(true)
+  lspd.el = forum
+  const status = (message) => {
+    lspd.status = message
+    if (activeTab === 'lspd') setStatus(message)
+  }
+  const loading = (pending) => portalLoading.classList.toggle('hidden', !pending)
+  const ready = () => {
+    loading(false)
+    status(navigationStatus)
+    if (activeTab === 'lspd') updateActionBar()
+  }
+  let navigationStatus = lspd.title
+  status('Opening Portal…')
+  loading(true)
+
+  on(forum, 'dom-ready', () => {
+    forum.setZoomLevel(zoom)
+    sendPortalSkin()
+    forum.send('mdt:set-keys', keysForViews())
+    if (!lspdAddress(forum.getURL())) ready()
+  })
+  on(forum, 'did-start-navigation', (e) => {
+    if (!e.isMainFrame || e.isInPlace || e.url === 'about:blank') return
+    navigationStatus = lspd.title
+    loading(true)
+    status('Opening Portal…')
+  })
+  on(forum, 'did-navigate', (e) => {
+    if (e.url === 'about:blank') return
+    navigationStatus = e.httpResponseCode >= 400 ? `Portal returned HTTP ${e.httpResponseCode}` : lspd.title
+    if (activeTab === 'lspd') updateActionBar()
+  })
+  on(forum, 'did-navigate-in-page', (e) => {
+    if (e.isMainFrame && activeTab === 'lspd') updateActionBar()
+  })
+  on(forum, 'did-stop-loading', () => {
+    if (!forum.isLoadingMainFrame()) ready()
+  })
+  on(forum, 'did-fail-load', (e) => {
+    if (!e.isMainFrame || e.errorCode === -3) return
+    navigationStatus = 'Portal could not load. Press F5 to retry.'
+    ready()
+  })
+  on(forum, 'ipc-message', (e) => {
+    if (e.channel === 'mdt:portal-styled') ready()
+    if (activeTab !== 'lspd') return
+    if (e.channel === 'mdt:portal-open-mdc') showTab('mdc')
+    if (e.channel === 'mdt:sound') playSound(e.args[0])
+    if (e.channel === 'mdt:hotkey') run(e.args[0])
+  })
+  on(forum, 'found-in-page', (e) => {
+    if (activeTab !== 'lspd' || !findCount) return
+    const { matches, activeMatchOrdinal } = e.result
+    findCount.textContent = matches ? `${activeMatchOrdinal} of ${matches}` : 'No matches'
+  })
+  forum.setAttribute('src', url)
+  forum.setAttribute('data-loaded', '1')
+  template.parentNode.appendChild(forum)
+}
+
 boot('tabs', () => {
   on(document.getElementById('tab-mdc'), 'click', () => run('tabmdc'))
   on(document.getElementById('tab-penal'), 'click', () => run('tabpenal'))
   on(document.getElementById('tab-depa'), 'click', () => run('tabdepa'))
   on(document.getElementById('tab-shaft'), 'click', () => run('tabshaft'))
+  on(document.getElementById('tab-lspd'), 'click', () => run('tablspd'))
   on(pcSearch, 'input', penalFilter)
   on(el('pc-clear'), 'click', () => {
     if (pcSearch) pcSearch.value = ''

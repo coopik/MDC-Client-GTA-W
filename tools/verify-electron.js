@@ -6,7 +6,7 @@ const fs = require('fs')
 const os = require('os')
 const assert = require('assert/strict')
 const { vendorResponse, widgetFixture, verifyWidgets } = require('./widget-fixture')
-const {workspaceFixture,forumFixture,verifyWorkspace,verifyPenal} = require('./workspace-fixture')
+const {workspaceFixture,forumFixture,verifyWorkspace,verifyPenal,lspdFixture,verifyLspd} = require('./workspace-fixture')
 const {regressionFixture,verifyRegressions} = require('./regression-fixture')
 const {performanceFixture,verifyPerformance} = require('./performance-fixture')
 const {siteAsset,siteSourceFixture,verifySiteSource} = require('./site-source-fixture')
@@ -131,9 +131,11 @@ app.whenReady().then(async () => {
       return new Response('<svg xmlns="http://www.w3.org/2000/svg"/>', { headers: { 'content-type': 'image/svg+xml' } })
     }
     if (url.hostname === 'mdc.gta.world') return new Response(url.pathname === '/performance' ? performanceFixture(fixture(request.url)) : url.pathname === '/widgets' ? widgetFixture(fixture(request.url)) : url.pathname === '/workspace' ? workspaceFixture(fixture(request.url)) : url.pathname === '/regressions' ? regressionFixture(fixture(request.url)) : fixture(request.url), { headers: { 'content-type': 'text/html; charset=utf-8' } })
-    if (url.hostname === 'forum.gta.world') return new Response(forumFixture(), { headers: { 'content-type': 'text/html; charset=utf-8' } })
+    if (url.hostname === 'forum.gta.world' && url.pathname !== '/en/login/') return new Response(forumFixture(), { headers: { 'content-type': 'text/html; charset=utf-8' } })
     return new Response('<html><body><form>Sign in<input type="password"></form></body></html>', { headers: { 'content-type': 'text/html; charset=utf-8' } })
   })
+  await session.fromPartition('persist:gtaw-lspd').protocol.handle('https', (request) =>
+    new Response(lspdFixture(new URL(request.url).pathname), { headers: { 'content-type': 'text/html; charset=utf-8' } }))
   await session.defaultSession.protocol.handle('https', () => new Response('', { headers: { 'content-type': 'text/css' } }))
   for (const channel of ['app:setTray', 'app:setPresence', 'app:setWindowTheme']) ipcMain.handle(channel, () => {})
   ipcMain.handle('app:messageBox',(_event,options)=>{win.fixtureMessageBox=options;return win.fixtureMessageBoxResponse??1})
@@ -152,6 +154,14 @@ app.whenReady().then(async () => {
   await win.loadFile(path.join(root, 'renderer', 'index.html'))
   await inspect('first launch')
   await until(() => shell('navItems.length >= 9'), 'navigation discovered')
+  if (process.argv.includes('--lspd-only') || process.argv.includes('--laws-only')) {
+    if (process.argv.includes('--lspd-only')) checks += await verifyLspd({shell,until,guest,webContents,output})
+    if (process.argv.includes('--laws-only')) checks += await verifyPenal({shell,until,delay,win,output,webContents})
+    if (process.argv.includes('--scrollbars-only')) checks += await verifyScrollbars({shell,guest,until,delay,win})
+    assert.deepEqual(errors, [], 'renderer/preload errors')
+    console.log('TARGETED ELECTRON VERIFICATION PASSED: ' + checks + ' checks')
+    return
+  }
   if (process.argv.includes('--review-fixes')) {
     await shell(`setTheme('p1');wv.loadURL('https://mdc.gta.world/review-fixes')`)
     console.log('REVIEW READY')
@@ -291,7 +301,9 @@ app.whenReady().then(async () => {
       assert.ok(await (await guest()).executeJavaScript(`Array.from(document.querySelectorAll('.columns .card-header .btn-collapse')).every((n) => { const a=n.getBoundingClientRect(), b=n.closest('.card-header').getBoundingClientRect(); return Math.abs(a.y + a.height / 2 - b.y - b.height / 2) <= 1 })`), theme + ': plus/minus controls centered')
     } else {
       assert.equal(layout.status.display, 'none')
-      assert.equal(layout.actions.display, 'none')
+      assert.equal(layout.actions.display, 'flex')
+      assert.deepEqual(await shell(`Array.from(document.querySelectorAll('#p1-actions > button')).filter(button => button.getClientRects().length).map(button => button.id)`),
+        ['p1a-paperwork'], 'Original MDC keeps the Paperwork shortcut available')
     }
     if (theme !== 'off') {
       const g = await guest()
@@ -356,6 +368,7 @@ app.whenReady().then(async () => {
   checks += await verifyPopups({shell,guest,until,delay,win,output})
   checks += await verifyWorkspace({ shell, guest, until, delay, win, output })
   checks += await verifyPenal({shell,until,delay,win,output,webContents})
+  checks += await verifyLspd({shell,until,guest,webContents,output})
   checks += await verifyRegressions({shell,guest,until,delay,win,output})
   checks += await verifyMinimized({shell,guest,until,delay,win,output})
   checks += await verifyScrollbars({shell,guest,until,delay,win})

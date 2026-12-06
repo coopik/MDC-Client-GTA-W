@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.4 - 2026-12-06
+
+- Add a Portal tab for the live LSPD Staff Portal. It uses the selected app skin and keeps its GTA World sign-in session separate from Database and the law tabs. The Portal toolbar includes Back, Forward, Reload, Emergency Map and Paperwork.
+- Rename the main MDC tab to Database. Paperwork opens Portal Generators from any tab, while the Portal's MDC link returns to the open Database tab.
+- Add Portal settings for left or right navigation, a compact rail and a choice of start page. Both navigation panels move together, and the account menu opens inside the window.
+- Theme the Portal's loading and sign-in screens, Discussions, Mail, personnel profiles, Manuals, case files, Hotline and Generators. Improve status contrast, search fields, badges, dividers and keyboard focus while preserving native forms and white report previews.
+- Keep the classic reading layout in Penal Code, DEPA and SHAFT Act when Original MDC is selected. Smooth the title, menu and tab separators on Aero skins.
+- Reduce background Portal styling work and send shortcut updates when mappings change or a view loads. Add Electron coverage for Portal routing, the six skins, form layout and the law viewers.
+
 ## 1.1.3 - 2026-10-25
 
 - Add PatrolOne Dark to View, Options and F8, with charcoal panels, dark fields, light text and warm highlights across the shell, MDC and law topics. Preserve white paper documents, authored editor content and native sign-in pages.

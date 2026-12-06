@@ -1,6 +1,6 @@
 'use strict'
 
-const { ipcRenderer } = require('electron')
+const { ipcRenderer, webFrame } = require('electron')
 function comboOf(event) {
   const raw = event.key || ''
   if (!raw || ['Control', 'Alt', 'Shift', 'Meta', 'OS'].includes(raw)) return ''
@@ -87,6 +87,1141 @@ let paintedMode = ''
 let lastQuery = ''
 let lastSoundName = ''
 let lastSoundAt = 0
+const isLspdSite = location.origin === 'https://lspd.gta.world'
+let lspdCssInstalled = false
+
+const STOCK_PORTAL_SURFACES = new Set([
+  'rgb(22, 36, 60)', 'rgb(17, 29, 51)', 'rgb(23, 38, 63)'
+])
+const PORTAL_SURFACE_SELECTOR = ':is(article, aside, section, form, div:is(.rounded-lg, .rounded-xl, .rounded-2xl, [style*="background"]))'
+const PORTAL_CONTENT = '.prose, .tiptap, [contenteditable], [role="option"]'
+const PORTAL_SEARCH_FRAME = '#app :is(.sidebar-drawer, #sidebar-panel, main) :is(label, div, form):has(> input:is([type="search"], [placeholder*="find" i], [placeholder*="search" i], [placeholder^="reference, title" i])):has(> :is(svg, kbd), > :is(span, div) > svg)'
+const PORTAL_TABS = '#app main :is([role="tablist"], [role="radiogroup"], [role="group"].rounded-full, .rounded-full:has(> button:is([aria-pressed], [role="tab"], [aria-checked]))):not(:where([data-mdt-portal-recent-tabs]))'
+const PORTAL_PROFILE_PLAQUE = ':is([data-identity-plaque="jacket"], .plaque--jacket, [data-mdt-portal-awards])'
+const PORTAL_AWARDS_CARD = '#app main :is([data-identity-plaque="case"], a[href*="/panel/users/"][href*="tab=awards"], ' + PORTAL_PROFILE_PLAQUE + ')'
+const PORTAL_DISCUSSION_HEADER = ':scope[data-mdt-portal-section="discussions"] #app main header:has(h1)'
+const PORTAL_SIDEBARS = '#app :is(aside, .sidebar-drawer, #sidebar-panel)'
+const PORTAL_CURRENT = ':is([aria-current="page"], [aria-current="true"], [aria-current="location"], [aria-selected="true"], [aria-pressed="true"], [data-state="active"])'
+const PORTAL_LEGACY_CURRENT = ':is(a, button):is([class~="bg-panel-gold-fill"], [class~="bg-panel-accent-soft"], [class~="bg-panel-active"], [class^="bg-panel-gold-fill/"], [class*=" bg-panel-gold-fill/"]):not(:where([aria-expanded], [aria-current="false"]))'
+const PORTAL_RAIL_LAYOUT = '#app :is(div, section):has(> aside):is(:has(> main), :has(> div > main))'
+const PORTAL_DESKTOP_RAIL = 'aside:has(> #sidebar-panel)'
+const PORTAL_FACTION_LOGO = '#app aside a:is([href="/panel/dashboard"], [href="https://lspd.gta.world/panel/dashboard"]):has(> img)'
+const PORTAL_SEAL = 'img:is([alt*="seal" i], [alt*="crest" i], [src*="seal" i], [src*="crest" i], [src*="logo" i])'
+const PORTAL_WATERMARK = ':is(img[alt=""], ' + PORTAL_SEAL + ')'
+const PORTAL_WATERMARK_FRAME = '#app main :is(.relative, .empty-state) > :is(.absolute:has(' + PORTAL_SEAL + '), .pointer-events-none:has(' + PORTAL_WATERMARK + '))'
+const PORTAL_REPORT_SHEET = ':is([data-generator-preview], [style*="Times New Roman" i], .bg-white.font-serif)'
+const PORTAL_GENERATOR_TILE = '#app main a[href*="/panel/generators/"].group.border:is(.bg-panel-raised, .bg-panel-sunken)'
+const PORTAL_HOTLINE_FILTERS = '#app main [role="radiogroup"][aria-label="Filter messages by status"]'
+const PORTAL_THEME_ATTRIBUTES = ['data-livery', 'data-theme', 'data-panel-theme', 'data-drdb-theme', 'data-appearance', 'data-color-mode', 'data-color-scheme']
+const PORTAL_DIALOG = 'dialog, [role="dialog"]'
+
+function markPortalProfile(main) {
+  // Personnel profiles render the awards card and rank label without stable IDs.
+  if (!main.querySelector(PORTAL_PROFILE_PLAQUE)) {
+    const captions = [...main.querySelectorAll('h2, h3, h4, p, strong, span, div')]
+      .filter((node) => !node.childElementCount && /^awards\s+file$/i.test(node.textContent.trim()) && !node.closest('nav'))
+    for (const caption of captions) {
+      let card = caption.parentElement
+      while (card && card !== main && !card.querySelector('h1, nav')) {
+        const badge = card.querySelector('img, [role="img"]')
+        if (badge && card.matches('a, button, [class*="rounded"], [class*="gradient"], [style*="background"]')) break
+        card = card.parentElement
+      }
+      if (!card || card === main || card.querySelector('h1, nav')) continue
+      const shell = card.parentElement
+      if (shell?.childElementCount === 1 && shell.matches('a, button, [class*="rounded"]')) card = shell
+      card.setAttribute('data-mdt-portal-awards', '')
+      break
+    }
+  }
+  if (!main.querySelector('[data-mdt-portal-rank]')) {
+    const ranks = main.querySelectorAll(':is(span, p, div):is([class*="rounded"], [class*="rank-badge"])')
+    const rank = [...ranks].find((node) => {
+      const label = node.textContent.trim()
+      return !node.closest('nav, aside, ' + PORTAL_PROFILE_PLAQUE) && label.length <= 48 &&
+        /^(?:(?:retired|reserve|probationary|deputy|assistant) )?(?:police|officer|detective|sergeant|lieutenant|captain|commander|chief|civilian)\b/i.test(label)
+    })
+    rank?.setAttribute('data-mdt-portal-rank', '')
+  }
+}
+
+function markPortalRecentTabs(main) {
+  if (main.querySelector('[data-mdt-portal-recent-tabs]')) return
+  for (const button of main.querySelectorAll('button')) {
+    if (button.textContent.trim() !== 'Everything') continue
+    const group = button.parentElement
+    const partner = [...group.children].find((child) => child.matches('button') && child.textContent.trim() === 'Your units')
+    if (!partner) continue
+    group.setAttribute('data-mdt-portal-recent-tabs', '')
+    break
+  }
+}
+
+function hidePortalThemePicker(dialog) {
+  const choices = new Map()
+  for (const control of dialog.querySelectorAll('button, label, [role="radio"], [role="option"]')) {
+    const label = (control.getAttribute('aria-label') || control.textContent).trim()
+    const mode = /^(?:use )?(dark|light|system)(?: (?:mode|theme))?$/i.exec(label)?.[1].toLowerCase()
+    if (mode) choices.set(mode, control)
+  }
+  if (choices.size !== 3) return
+
+  const controls = [...choices.values()]
+  let group = controls[0].parentElement
+  while (group && group !== dialog && !controls.every((control) => group.contains(control))) group = group.parentElement
+  if (!group || group === dialog) return
+
+  const section = group.parentElement
+  const isAppearance = section !== dialog &&
+    [...section.children].some((child) => child !== group && /^appearance$/i.test(child.textContent.trim())) &&
+    [...section.querySelectorAll('button, input, select, [role="switch"]')].every((control) => group.contains(control))
+  ;(isAppearance ? section : group).setAttribute('data-mdt-portal-theme-picker', '')
+}
+
+function lockPortalAppearance(root) {
+  // Keep the site's native dark baseline under the desktop palette, including after SPA updates.
+  const pin = (node) => {
+    node.classList.replace('light', 'dark')
+    node.classList.replace('theme-light', 'theme-dark')
+    for (const attribute of PORTAL_THEME_ATTRIBUTES) {
+      if (/^(light|system)$/i.test(node.getAttribute(attribute) || '')) node.setAttribute(attribute, 'dark')
+    }
+  }
+  const themeObserver = new MutationObserver((records) => {
+    const targets = new Set(records.map((record) => record.target))
+    targets.forEach(pin)
+  })
+  for (const node of [root, document.body, document.getElementById('app')].filter(Boolean)) {
+    pin(node)
+    themeObserver.observe(node, { attributes: true, attributeFilter: ['class', ...PORTAL_THEME_ATTRIBUTES] })
+  }
+
+}
+
+function observePortalContent() {
+  // Inspect new subtrees in one frame. Selection, animations, and field edits
+  // regularly change classes or styles and are handled by CSS.
+  const added = new Set([document.body])
+  let frame = 0
+  let mainChanged = true
+  const apply = () => {
+    frame = 0
+    const main = document.querySelector('#app main')
+    const section = document.documentElement.dataset.mdtPortalSection
+    const stock = []
+    const dialogs = new Set()
+    const scanSurfaces = main && ['dashboard', 'discussions', 'mail'].includes(section)
+    for (const node of added) {
+      if (!node.isConnected || node.closest(PORTAL_CONTENT)) continue
+      let nested = false
+      for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+        if (!added.has(parent)) continue
+        nested = true
+        break
+      }
+      if (nested) continue
+      const dialog = node.closest(PORTAL_DIALOG)
+      if (dialog) dialogs.add(dialog)
+      else node.querySelectorAll(PORTAL_DIALOG).forEach((match) => dialogs.add(match))
+      if (!scanSurfaces || (!main.contains(node) && !node.contains(main))) continue
+      const scope = node.contains(main) ? main : node
+      const surfaces = [...scope.querySelectorAll(PORTAL_SURFACE_SELECTOR)]
+      if (scope !== main && scope.matches(PORTAL_SURFACE_SELECTOR)) surfaces.push(scope)
+      for (const surface of surfaces) {
+        if (!surface.hasAttribute('data-mdt-portal-surface') && !surface.closest(PORTAL_CONTENT) &&
+          STOCK_PORTAL_SURFACES.has(getComputedStyle(surface).backgroundColor)) stock.push(surface)
+      }
+    }
+    added.clear()
+    stock.forEach((node) => node.setAttribute('data-mdt-portal-surface', ''))
+    dialogs.forEach(hidePortalThemePicker)
+    if (mainChanged && main) {
+      if (section === 'users') markPortalProfile(main)
+      if (section === 'dashboard') markPortalRecentTabs(main)
+    }
+    mainChanged = false
+  }
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(apply)
+  }
+  schedule()
+  new MutationObserver((records) => {
+    const section = document.documentElement.dataset.mdtPortalSection
+    const needsSemanticMarkers = section === 'users' || section === 'dashboard'
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE || node.closest(PORTAL_CONTENT)) continue
+        added.add(node)
+        if (needsSemanticMarkers && !mainChanged && (node.closest('main') || node.querySelector('main'))) mainChanged = true
+      }
+    }
+    if (added.size) schedule()
+  }).observe(document.body, { childList: true, subtree: true })
+}
+
+function applyLspdTheme({ theme, colors, navigation }) {
+  const root = document.documentElement
+  if (!root || !SKINS.includes(theme)) return
+
+  if (root.dataset.mdtLspdSkin !== theme) {
+    for (const [name, value] of Object.entries(colors)) {
+      root.style.setProperty('--mdt-portal-' + name, value)
+    }
+    root.dataset.mdtLspdSkin = theme
+  }
+  const side = navigation?.side === 'right' ? 'right' : 'left'
+  if (root.dataset.mdtPortalNavSide !== side) root.dataset.mdtPortalNavSide = side
+  root.toggleAttribute('data-mdt-portal-compact-nav', navigation?.compact === true)
+  if (lspdCssInstalled) return
+
+  const updateSection = () => {
+    const [, area, section] = location.pathname.split('/')
+    const name = area === 'panel' ? section || 'dashboard' : ''
+    if (root.dataset.mdtPortalSection !== name) root.dataset.mdtPortalSection = name
+    root.toggleAttribute('data-mdt-portal-composer', /^\/panel\/discussions\/(?:.*\/)?topics\/(?:create|[^/]+\/edit)\/?$/.test(location.pathname))
+  }
+  updateSection()
+  window.navigation?.addEventListener('currententrychange', updateSection)
+  webFrame.insertCSS(PORTAL_CSS, { cssOrigin: 'user' })
+  const initialize = () => {
+    lockPortalAppearance(root)
+    observePortalContent()
+  }
+  if (document.body) initialize()
+  else document.addEventListener('DOMContentLoaded', initialize, { once: true })
+  lspdCssInstalled = true
+  ipcRenderer.sendToHost('mdt:portal-styled')
+}
+
+const PORTAL_CSS = `
+html[data-mdt-lspd-skin] {
+  --portal-font: "Segoe UI", Tahoma, sans-serif;
+  --portal-link: var(--mdt-portal-link, #224F78);
+  --portal-window: var(--mdt-portal-cad-glass, var(--mdt-portal-header));
+  --portal-title: var(--mdt-portal-cad-nav, var(--mdt-portal-header));
+  --portal-title-text: var(--mdt-portal-cad-nav-ink, var(--mdt-portal-text));
+  --portal-primary: var(--mdt-portal-sel);
+  --portal-primary-text: var(--mdt-portal-sel-text);
+  --portal-selection-edge: var(--portal-link);
+  --portal-selected: color-mix(in srgb, var(--portal-selection-edge) 18%, var(--mdt-portal-field));
+  --portal-selected-text: var(--mdt-portal-text);
+  --portal-notice: #76501B;
+  --portal-info: #145C77;
+  --portal-award: #674498;
+  --portal-negative: #9D2529;
+  --portal-positive: #216740;
+  --color-state-success: var(--portal-positive) !important;
+  --color-state-warning: var(--portal-notice) !important;
+  --color-state-danger: var(--portal-negative) !important;
+  --color-state-info: var(--portal-info) !important;
+  --portal-button: var(--mdt-portal-cad-glass, var(--mdt-portal-btn-face));
+  --portal-tab-selected: var(--portal-selected);
+  --portal-tab-selected-text: var(--portal-selected-text);
+  --portal-rail: var(--mdt-portal-cad-rail, var(--mdt-portal-panel-alt));
+  --portal-inset: color-mix(in srgb, var(--mdt-portal-panel-alt) 38%, var(--mdt-portal-field));
+  --font-sans: var(--portal-font) !important;
+  --color-panel-canvas: var(--mdt-portal-panel) !important;
+  --color-panel-rail: var(--mdt-portal-panel-alt) !important;
+  --color-panel-raised: var(--mdt-portal-field) !important;
+  --color-panel-raised-2: var(--mdt-portal-panel-alt) !important;
+  --color-panel-sunken: var(--mdt-portal-panel-alt) !important;
+  --color-panel-bone: var(--mdt-portal-panel-alt) !important;
+  --color-panel-hover: var(--mdt-portal-hover) !important;
+  --color-panel-divider: var(--mdt-portal-border) !important;
+  --color-panel-divider-strong: var(--mdt-portal-field-border) !important;
+  --color-panel-control: var(--mdt-portal-field-border) !important;
+  --color-panel-strong: var(--mdt-portal-text) !important;
+  --color-panel-text: var(--mdt-portal-text) !important;
+  --color-panel-secondary: var(--mdt-portal-text-muted) !important;
+  --color-panel-muted: var(--mdt-portal-text-muted) !important;
+  --color-panel-faint: var(--mdt-portal-text-muted) !important;
+  --color-panel-mention: var(--portal-link) !important;
+  --color-panel-accent: var(--portal-link) !important;
+  --color-panel-accent-soft: var(--mdt-portal-hover) !important;
+  --color-panel-gold-fill: var(--portal-primary) !important;
+  --color-panel-on-gold: var(--portal-primary-text) !important;
+  --color-panel-plate: var(--mdt-portal-field) !important;
+  --color-panel-plate-edge: var(--mdt-portal-border) !important;
+  --color-panel-plate-ink: var(--mdt-portal-text) !important;
+  --color-lspd-surface: var(--mdt-portal-panel) !important;
+  --color-lspd-surface-dark: var(--mdt-portal-panel-alt) !important;
+  --color-lspd-text: var(--mdt-portal-text) !important;
+  --color-lspd-text-muted: var(--mdt-portal-text-muted) !important;
+  --color-lspd-border: var(--mdt-portal-border) !important;
+  --color-lspd-border-strong: var(--mdt-portal-field-border) !important;
+  --color-lspd-focus: var(--portal-link) !important;
+  --color-lspd-newsbar: var(--mdt-portal-panel-alt) !important;
+  --color-gold-300: var(--portal-link) !important;
+  --color-gold-400: var(--portal-link) !important;
+  color-scheme: light !important;
+}
+html[data-mdt-lspd-skin^="p1"] { --portal-font: Tahoma, "Microsoft Sans Serif", sans-serif; }
+html[data-mdt-lspd-skin="p1"] {
+  --portal-primary: #244F78;
+  --portal-identity-divider: #000;
+}
+html[data-mdt-lspd-skin="p1dark"] { --portal-link: #E4CD8A; }
+html[data-mdt-lspd-skin^="aero"] {
+  --portal-tab-selected: var(--mdt-portal-cad-selected, var(--portal-selected));
+  --portal-tab-selected-text: var(--portal-title-text);
+}
+html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="aerodark"], [data-mdt-lspd-skin="aerolapd"]) {
+  color-scheme: dark !important;
+  --portal-notice: #F2CB85;
+  --portal-info: #95D8EE;
+  --portal-award: #DBC5FD;
+  --portal-negative: #FFAFAD;
+  --portal-positive: #9AE2B2;
+}
+
+@scope (html[data-mdt-lspd-skin]) {
+  [data-mdt-portal-theme-picker],
+  :is(button, [role="button"]):is([aria-label="Feedback" i], [aria-label^="Send feedback" i], [title^="Send feedback" i], [title="Feedback" i]),
+  a:is([href="https://mdc.gta.world"], [href^="https://mdc.gta.world/"]) :is(.lucide-external-link, svg[data-icon="external-link"]) { display: none !important; }
+
+  #drdb-boot {
+    background: var(--mdt-portal-panel) !important;
+    color: var(--mdt-portal-text) !important;
+    font-family: var(--portal-font) !important;
+    box-shadow: none !important;
+    isolation: isolate !important;
+  }
+  #drdb-boot :where(*) { visibility: hidden !important; }
+  #drdb-boot::before, #drdb-boot::after {
+    position: absolute !important;
+    z-index: 1 !important;
+    inset: auto !important;
+    inset-inline-start: 50% !important;
+    inset-block-start: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    pointer-events: none !important;
+  }
+  #drdb-boot::before {
+    box-sizing: border-box !important;
+    content: "Opening Portal…" !important;
+    inline-size: min(260px, calc(100% - 32px)) !important;
+    block-size: auto !important;
+    padding: 14px 15px 28px !important;
+    background: var(--portal-window) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    color: var(--mdt-portal-text) !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+    font: 600 13px/1.4 var(--portal-font) !important;
+    letter-spacing: normal !important;
+    text-align: start !important;
+    animation: none !important;
+  }
+  #drdb-boot::after {
+    content: "" !important;
+    margin-block-start: 12px !important;
+    inline-size: min(230px, calc(100% - 62px)) !important;
+    block-size: 6px !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+    background: linear-gradient(90deg, transparent 0 38%, var(--portal-link) 38% 62%, transparent 62%) 0 0 / 170% 100% no-repeat var(--mdt-portal-field) !important;
+    opacity: 1 !important;
+    animation: mdt-portal-progress 1.5s ease-in-out infinite alternate !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #drdb-boot::after { animation: none !important; }
+  }
+  :scope[data-mdt-portal-section="login"] #app :is(img, picture, div:has(> img)):not(:where(.prose *, header *, footer *)) {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  :scope[data-mdt-portal-section="login"] #app :is(picture, div:has(> img)):not(:where(.prose *, header *, footer *))::before,
+  :scope[data-mdt-portal-section="login"] #app :is(picture, div:has(> img)):not(:where(.prose *, header *, footer *))::after {
+    background: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  :scope[data-mdt-portal-section="login"] #app img:not(:where(.prose *, header *, footer *)) {
+    max-inline-size: min(100%, 96px) !important;
+    block-size: auto !important;
+    object-fit: contain !important;
+    border-radius: 50% !important;
+  }
+  :scope[data-mdt-portal-section="login"] #app :is(form, section, div[class*="rounded"]):has(> a[href^="/panel/auth/"], > a[href^="https://lspd.gta.world/panel/auth/"]) {
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+
+  body:has(#app), #app, #app > div:first-child, #app main.panel-enter, #portal-main {
+    background: var(--mdt-portal-panel) !important;
+    color: var(--mdt-portal-text) !important;
+    font-family: var(--portal-font) !important;
+  }
+  #app { font-size: 13px !important; line-height: 1.5 !important; }
+  #app :is(h1, h2, h3, h4, .font-serif, .font-sans) { font-family: var(--portal-font) !important; }
+  #app main.panel-enter { min-width: 0; }
+  #app main.panel-enter > header,
+  #app main.panel-enter > div > header {
+    padding: 10px 16px !important;
+    background: var(--portal-window) !important;
+    color: var(--mdt-portal-text) !important;
+    border-bottom: 1px solid var(--mdt-portal-border) !important;
+  }
+  #app main.panel-enter > header :is(h1, nav, nav a),
+  #app main.panel-enter > div > header :is(h1, nav, nav a) {
+    color: var(--mdt-portal-text) !important;
+  }
+  #app main.panel-enter > header nav,
+  #app main.panel-enter > div > header nav { letter-spacing: .06em !important; }
+  #app main.panel-enter h1 { font-size: 19px !important; line-height: 1.3 !important; letter-spacing: 0 !important; }
+  ${PORTAL_DISCUSSION_HEADER} {
+    box-sizing: border-box !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+    margin-block-end: 12px !important;
+    overflow: visible !important;
+    background: var(--mdt-portal-header) !important;
+  }
+  ${PORTAL_DISCUSSION_HEADER} :is(.flex, .inline-flex):has(> :is(h1, div:has(h1), button, a, form, input), > :is(div, label):has(input[type="search"])) {
+    flex-wrap: wrap !important;
+    row-gap: 8px !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+  }
+  ${PORTAL_DISCUSSION_HEADER} :is(.flex, .inline-flex) > :is(div, form, label),
+  ${PORTAL_DISCUSSION_HEADER} :is(form, input[type="search"], div:has(> input[type="search"])) {
+    box-sizing: border-box !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+  }
+  ${PORTAL_DISCUSSION_HEADER} :is(.flex, .inline-flex) > :is(button, a) { white-space: nowrap !important; }
+  :scope[data-mdt-portal-section="discussions"] #app main :is(.mx-auto, [class*="grid-cols-"], ul.divide-y):not(:where(.prose *, .tiptap *, [contenteditable] *)) {
+    box-sizing: border-box !important;
+    min-inline-size: 0 !important;
+    max-inline-size: 100% !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] #app main :is([role="status"], .border, .rounded-xl):has(a:is([href*="/discussions/unread"], [href*="/discussions/new"])) {
+    min-inline-size: 0 !important;
+    flex-wrap: wrap !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] #app main :is([role="status"], .border, .rounded-xl):has(a:is([href*="/discussions/unread"], [href*="/discussions/new"])) > :is(div, span, p) {
+    min-inline-size: 0 !important;
+    flex-wrap: wrap !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  #app main.panel-enter > :is(div, section).mx-auto,
+  #app main.panel-enter > div > :is(div, section).mx-auto { max-width: none !important; }
+  #app main.panel-enter :is([class*="bg-linear-"], [class*="bg-gradient-"], [class*="bg-[linear-gradient"], [class*="bg-[radial-gradient"], [style*="gradient("]):not(:where(.prose *, .tiptap *, [contenteditable] *, button, a, span, svg)) {
+    background-image: none !important;
+  }
+  #app :is(header.sticky, #portal-main > section:first-child, footer) :is(.bg-lspd-navy, .bg-lspd-navy-dark, .bg-lspd-navy-light),
+  #app #portal-main > section:first-child.bg-lspd-navy-dark {
+    background: var(--portal-title) !important;
+    color: var(--portal-title-text) !important;
+  }
+  #app :is(header.sticky, #portal-main > section:first-child, footer) :is(.bg-lspd-navy, .bg-lspd-navy-dark, .bg-lspd-navy-light) :is(a, h1, h2, .text-white),
+  #app #portal-main > section:first-child.bg-lspd-navy-dark :is(a, h1, h2, .text-white) {
+    color: var(--portal-title-text) !important;
+  }
+
+  #app :is(aside, .glass-chrome, .sidebar-drawer) {
+    background: var(--portal-rail) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  #app .sidebar-drawer { background: var(--mdt-portal-panel-alt) !important; }
+  :scope[data-mdt-portal-nav-side="right"] ${PORTAL_RAIL_LAYOUT} > aside {
+    order: 1 !important;
+    flex-direction: row-reverse !important;
+  }
+  :scope[data-mdt-portal-nav-side="right"] ${PORTAL_RAIL_LAYOUT} > ${PORTAL_DESKTOP_RAIL} {
+    left: auto !important;
+    right: 0 !important;
+  }
+  :scope[data-mdt-portal-nav-side="right"] ${PORTAL_RAIL_LAYOUT} > ${PORTAL_DESKTOP_RAIL} > .border-r {
+    border-right-width: 0 !important;
+    border-left: 1px solid var(--mdt-portal-border) !important;
+  }
+  @media (width < 1024px) {
+    :scope[data-mdt-portal-nav-side="right"] ${PORTAL_RAIL_LAYOUT} > ${PORTAL_DESKTOP_RAIL}[class~="-translate-x-full"] {
+      --tw-translate-x: 100% !important;
+      translate: 100% 0 !important;
+    }
+  }
+  :scope[data-mdt-portal-nav-side="right"] ${PORTAL_SIDEBARS}:not(main *) :is([role="menu"], [role="listbox"]).absolute:is([class*="left-full"], [class~="left-[52px]"]) {
+    inset-inline-start: auto !important;
+    inset-inline-end: 100% !important;
+  }
+  :scope[data-mdt-portal-compact-nav] #app :is(aside, .glass-chrome):not(main *, .sidebar-drawer):has([href="/panel/generators"]) :is(a, button):not(.sidebar-drawer *, [role="menu"] *) {
+    min-block-size: 32px !important;
+    block-size: auto !important;
+    padding-block: 3px !important;
+    gap: 2px !important;
+  }
+  #app .sidebar-drawer :is(header, .border-b:has(> h2)) {
+    background: var(--portal-window) !important;
+    border-color: var(--mdt-portal-border) !important;
+  }
+  ${PORTAL_SEARCH_FRAME} {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 7px !important;
+    min-inline-size: 0 !important;
+    min-block-size: 30px !important;
+    padding: 0 7px !important;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text-muted) !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_SEARCH_FRAME}:focus-within {
+    border-color: var(--portal-link) !important;
+    box-shadow: inset 0 0 0 1px var(--portal-link) !important;
+  }
+  ${PORTAL_SEARCH_FRAME} > input {
+    flex: 1 1 0 !important;
+    min-inline-size: 0 !important;
+    inline-size: 100% !important;
+    min-block-size: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_SEARCH_FRAME} > :is(svg, kbd),
+  ${PORTAL_SEARCH_FRAME} > :is(span, div):has(> svg) {
+    position: static !important;
+    flex: none !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  ${PORTAL_SEARCH_FRAME} > kbd {
+    padding: 0 4px;
+    border: 1px solid var(--mdt-portal-border-lite) !important;
+    border-radius: 2px !important;
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text-muted) !important;
+  }
+  #app aside :is(a, button):not([role="menuitem"]) {
+    border-radius: 2px !important;
+    color: var(--mdt-portal-text) !important;
+    text-decoration: none !important;
+  }
+  #app aside :is(a, button):not(:disabled):hover {
+    background: var(--mdt-portal-hover) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  ${PORTAL_SIDEBARS} ${PORTAL_CURRENT},
+  ${PORTAL_SIDEBARS} ${PORTAL_LEGACY_CURRENT} {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+    box-shadow: inset 2px 0 var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_SIDEBARS} ${PORTAL_CURRENT} :is(span, div, small, time, strong, svg),
+  ${PORTAL_SIDEBARS} ${PORTAL_LEGACY_CURRENT} :is(span, div, small, time, strong, svg) { color: inherit !important; opacity: 1 !important; }
+  #app aside > a:has(> img[alt*="seal" i], > img[src*="logo" i]) img { object-fit: contain !important; }
+  ${PORTAL_FACTION_LOGO},
+  ${PORTAL_FACTION_LOGO}:hover,
+  ${PORTAL_FACTION_LOGO} > img {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+    transition-property: none !important;
+  }
+  #app .sidebar-drawer button[aria-expanded]:not([aria-haspopup]) {
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text-muted) !important;
+  }
+  ${PORTAL_SIDEBARS} button[aria-expanded="true"]:not([aria-current], [aria-pressed="true"], [aria-selected="true"], [aria-haspopup]):not(:hover) {
+    background: transparent !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  #app aside :is(button[aria-label^="Account"], button[aria-haspopup]:has(> img, > span > img)) {
+    box-sizing: border-box !important;
+    inline-size: 38px !important;
+    block-size: 38px !important;
+    flex: none !important;
+    display: grid !important;
+    place-items: center !important;
+    padding: 3px !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 50% !important;
+    background: var(--portal-button) !important;
+    appearance: none !important;
+    overflow: visible !important;
+  }
+  #app aside :is(button[aria-label^="Account"], button[aria-haspopup]) img {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 30px !important;
+    max-height: 30px !important;
+    display: block !important;
+    object-fit: cover !important;
+    border-radius: 50% !important;
+  }
+  #app aside :is(button[aria-label^="Account"], button[aria-haspopup]:has(> img, > span > img)):is(:hover, [aria-expanded="true"]) {
+    border-color: var(--portal-link) !important;
+    background: var(--mdt-portal-hover) !important;
+  }
+
+  #app :is(.ui-card, section.border, article.border, main .bg-panel-raised.border, details.border),
+  #app main [data-mdt-portal-surface],
+  body:has(#app) :is([role="dialog"], dialog, [role="alertdialog"]) {
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  #app :is(.ui-card, section.border) > header,
+  body:has(#app) :is([role="dialog"], dialog, [role="alertdialog"]) > header,
+  #app :is(.ui-card, section.border) > .border-b:first-child,
+  #app table thead,
+  #app main.panel-enter :is(ul, ol)[class*="divide-panel"] > li:first-child:has([role="columnheader"]) {
+    background: var(--portal-window) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+    box-shadow: inset 0 -1px var(--mdt-portal-border) !important;
+  }
+  #app :is(.ui-card, section.border) > header { padding: 5px 8px !important; }
+  #app main.panel-enter :is([class*="divide-panel"], fieldset, .ui-card) {
+    border-color: var(--mdt-portal-border) !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] #app main :is(article, div.overflow-hidden):is(.border, [class*="border-panel"], [class*="ring-panel"]):not(:where(.prose *, .tiptap *, [contenteditable] *)),
+  :scope[data-mdt-portal-section="dashboard"] #app main :is(section, article, div:has(> header)):is([class*="rounded-lg"], [class*="rounded-xl"], [class*="rounded-2xl"]):not(:where(.prose *)),
+  :scope[data-mdt-portal-composer] #app main :is(form, aside):has([contenteditable], > :is(h2, h3, section, div)),
+  :scope[data-mdt-portal-composer] #app main :is(form, aside) :is(section, div):is(.rounded-xl, .rounded-2xl):has(> :is(h2, h3, header, fieldset, [class*="divide-"])) {
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} > :where(div, section, span) {
+    background: transparent !important;
+    border-radius: 0 !important;
+    border-color: var(--mdt-portal-border) !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} {
+    background: var(--portal-window) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} :where(div, span).absolute:is(.pointer-events-none, [aria-hidden="true"], .inset-0:empty):not(:has(img)),
+  ${PORTAL_AWARDS_CARD} :where(div, span).absolute:empty {
+    visibility: hidden !important;
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} :where(div, span, a, p, small, strong, h2, h3, h4) {
+    background: transparent !important;
+    color: var(--mdt-portal-text) !important;
+    font-family: var(--portal-font) !important;
+    filter: none !important;
+    opacity: 1 !important;
+    text-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} :is(span, strong)[class*="rounded"]:not(:has(img, svg, h2, h3, p)) {
+    background: var(--mdt-portal-panel-alt) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} img { object-fit: contain !important; filter: none !important; }
+  ${PORTAL_AWARDS_CARD}:has(> .plaque-in) {
+    padding: 0 !important;
+    background: var(--mdt-portal-field) !important;
+  }
+  ${PORTAL_AWARDS_CARD} > .plaque-in {
+    background: var(--portal-window) !important;
+    border: 0 !important;
+    border-radius: 1px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} > .plaque-in::before,
+  ${PORTAL_AWARDS_CARD} > .plaque-in::after {
+    content: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} .plaque-no {
+    background: transparent !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_AWARDS_CARD} .nameplate {
+    background: transparent !important;
+    border: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  :scope[data-mdt-portal-section="users"] #app main .bg-panel-sunken:has(> div > img.object-contain + p + h2):not(:where(.prose *, .tiptap *)) {
+    background: var(--mdt-portal-field) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  :scope[data-mdt-lspd-skin="p1"] #app .badge-edge:not(:where(.prose *, .tiptap *, [contenteditable] *)),
+  :scope:is([data-mdt-portal-section="users"], [data-mdt-portal-section="dashboard"]) #app main header + .badge-edge {
+    block-size: 1px !important;
+    background: var(--portal-identity-divider, var(--mdt-portal-border)) !important;
+  }
+  ${PORTAL_AWARDS_CARD}::before,
+  ${PORTAL_AWARDS_CARD}::after,
+  ${PORTAL_AWARDS_CARD} :where(div, section, span)::before,
+  ${PORTAL_AWARDS_CARD} :where(div, section, span)::after {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+  }
+  :scope[data-mdt-portal-section="users"] #app main [data-mdt-portal-rank] {
+    background: var(--portal-window) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    color: var(--mdt-portal-text) !important;
+    letter-spacing: normal !important;
+  }
+  :scope[data-mdt-portal-section="users"] #app main [data-mdt-portal-rank] > :not(:empty) {
+    color: inherit !important;
+    letter-spacing: inherit !important;
+  }
+  :scope[data-mdt-portal-section="users"] #app main a[aria-current="page"] {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+  }
+  #app main #dashboard-recent {
+    min-inline-size: 0 !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    white-space: normal !important;
+  }
+  :scope[data-mdt-portal-composer] #app main aside:has(> :is(.rounded-xl, .rounded-2xl, [data-mdt-portal-surface])) {
+    background: transparent !important;
+    border: 0 !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] #app main :is(article, div.overflow-hidden):is(.border, [class*="border-panel"], [class*="ring-panel"]) > :is(header, .grid.border-b),
+  :scope[data-mdt-portal-section="dashboard"] #app main :is(section, article, div)[class*="rounded"] > :is(header, .border-b:first-child) {
+    background: var(--portal-window) !important;
+    border-color: var(--mdt-portal-border) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] #app main article :is(aside, .border-r):has(img) {
+    background: var(--mdt-portal-panel-alt) !important;
+    border-color: var(--mdt-portal-border) !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] #app main article :is(blockquote, .prose blockquote) {
+    background: var(--mdt-portal-panel-alt) !important;
+    border-color: var(--mdt-portal-field-border) !important;
+    color: var(--mdt-portal-text) !important;
+    border-radius: 2px !important;
+  }
+  :scope[data-mdt-portal-section="mail"] #app main :is(aside, [class*="divide-panel"], .overflow-y-auto.border-r) {
+    background: var(--portal-inset) !important;
+    border-color: var(--mdt-portal-border) !important;
+    min-width: 0;
+  }
+  :scope[data-mdt-portal-section="mail"] #app main :is([role="option"], [aria-current="true"], [aria-selected="true"]):not(:where([role="listbox"] *, .prose *)) {
+    border-radius: 2px !important;
+  }
+  :scope[data-mdt-portal-section="mail"] #app main :is([aria-current="true"], [aria-selected="true"]):not(:where([role="listbox"] *, .prose *)) {
+    background: var(--mdt-portal-hover) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  ${PORTAL_WATERMARK_FRAME} {
+    position: absolute !important;
+    inset: 0 !important;
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    pointer-events: none !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  ${PORTAL_WATERMARK_FRAME} ${PORTAL_WATERMARK},
+  #app main .absolute.pointer-events-none:is(${PORTAL_WATERMARK}) {
+    position: absolute !important;
+    inset: 6px !important;
+    margin: auto !important;
+    inline-size: 150px !important;
+    block-size: 150px !important;
+    max-inline-size: calc(100% - 12px) !important;
+    max-block-size: calc(100% - 12px) !important;
+    object-fit: contain !important;
+    object-position: center !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  #app main :is(.empty-state, .relative) > .pointer-events-none[style*="background-image"][style*="url("] {
+    inset: 0 !important;
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    transform: none !important;
+    translate: none !important;
+    background-position: center !important;
+    background-size: auto min(150px, calc(100% - 12px)) !important;
+    background-repeat: no-repeat !important;
+  }
+  #app :is([role="alert"], [role="status"].border) {
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  body:has(#app) :is([role="dialog"], dialog, [role="alertdialog"]) {
+    box-shadow: 0 6px 16px #0006 !important;
+  }
+  body:has(#app) :is([role="menu"], [role="listbox"], [role="tooltip"], [data-popper-placement]:has([role="option"])) {
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: 0 3px 8px #0004 !important;
+  }
+  body:has(#app) :is([role="option"], [role="menuitem"]):is(:hover, [aria-selected="true"], [data-highlighted]) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+  }
+  #app table:not(:where(.prose *, .tiptap *, [contenteditable] *)) th { color: var(--mdt-portal-text) !important; }
+  #app table:not(:where(.prose *, .tiptap *, [contenteditable] *)) tbody tr:nth-child(even),
+  #app main.panel-enter :is(ul, ol)[class*="divide-panel"] > li:nth-child(even) { background: var(--mdt-portal-panel-alt) !important; }
+  #app table:not(:where(.prose *, .tiptap *, [contenteditable] *)) tbody tr:hover,
+  #app main.panel-enter :is(ul, ol)[class*="divide-panel"] > li:hover { background: var(--mdt-portal-hover) !important; }
+
+  body:has(#app) :is(form, fieldset) { border-color: var(--mdt-portal-border) !important; }
+  body:has(#app) :is(form, fieldset) :is(legend, label) { color: var(--mdt-portal-text) !important; }
+  body:has(#app) :is(input:not([type="hidden"], [type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"], [type="image"]), textarea, select, [contenteditable="true"], [contenteditable="plaintext-only"], [role="combobox"]:not(button, :has(input))) {
+    background: var(--mdt-portal-field) !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+    color: var(--mdt-portal-text) !important;
+    box-shadow: none !important;
+    font-family: var(--portal-font) !important;
+    caret-color: var(--mdt-portal-text) !important;
+  }
+  body:has(#app) :is(input, textarea)::placeholder { color: var(--mdt-portal-text-muted) !important; opacity: 1 !important; }
+  body:has(#app) :is(input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="url"], [type="tel"], [type="password"]), textarea) {
+    appearance: none !important;
+    padding: 3px 6px;
+  }
+  body:has(#app) :is(select, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"])) { min-height: 24px; }
+  body:has(#app) :is([contenteditable="true"], [contenteditable="plaintext-only"]):not(.prose) { padding: 6px 8px; }
+  body:has(#app) input:is([type="checkbox"], [type="radio"], [type="range"]) { accent-color: var(--portal-link); }
+  body:has(#app) :is(input, textarea, select, [contenteditable])[aria-invalid="true"] {
+    border-color: var(--mdt-portal-danger) !important;
+    box-shadow: inset 2px 0 var(--mdt-portal-danger) !important;
+  }
+  body:has(#app) :is(input, textarea, select):is(:disabled, [readonly]) { background: var(--mdt-portal-panel-alt) !important; }
+  #app :is([role="toolbar"], .editor-toolbar, .tiptap-toolbar):not(:where(.prose *)) {
+    background: var(--portal-window) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+  }
+  #app main div:has(> :is([role="toolbar"], .editor-toolbar, .tiptap-toolbar)):has(> [contenteditable="true"], > div > [contenteditable="true"]) {
+    background: var(--mdt-portal-field) !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  #app main :is([role="toolbar"], .editor-toolbar, .tiptap-toolbar) + :is([contenteditable="true"], div:has(> [contenteditable="true"])) {
+    border: 0 !important;
+    border-top: 1px solid var(--mdt-portal-border) !important;
+  }
+  #app main :is([role="toolbar"], .editor-toolbar, .tiptap-toolbar) + div > [contenteditable="true"] { border: 0 !important; }
+  #app main [contenteditable="true"] :is(.is-empty, .is-editor-empty)::before {
+    color: var(--mdt-portal-text-muted) !important;
+  }
+  body:has(#app) :where(button:is([class*="border"], [class*="bg-"], .rounded, .rounded-md, [class*="ui-btn"], [class*="ui-button"], [type="submit"], [role="tab"]), a:is([role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"]), input:is([type="button"], [type="submit"], [type="reset"])):not(:where(aside *, [role="menu"] *, [role="listbox"] *, .prose *)),
+  body:has(#app) input::file-selector-button {
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    font-family: var(--portal-font) !important;
+    text-shadow: none !important;
+    appearance: none !important;
+  }
+  #app main :is(button, a):is([class*="ui-btn"], [class*="ui-button"], [type="submit"], [href*="/topics/create"]):not(:where(.prose *, .tiptap *, [role="toolbar"] *, .absolute, [class*="size-"])) {
+    box-sizing: border-box !important;
+    min-block-size: 28px !important;
+    align-items: center !important;
+    gap: 6px !important;
+    line-height: 1.25 !important;
+  }
+  body:has(#app) :where(button:is([class*="border"], [class*="bg-"], .rounded, .rounded-md, [class*="ui-btn"], [class*="ui-button"], [type="submit"], [role="tab"]), a:is([role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"])):not(:where(aside *, [role="menu"] *, [role="listbox"] *, .prose *, :disabled)):hover,
+  body:has(#app) input::file-selector-button:hover {
+    background: var(--mdt-portal-hover) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  body:has(#app) :is(button[type="submit"], button:is([class~="bg-panel-gold-fill"], [class~="bg-gold-400"]), a:is([class*="ui-btn-primary"], [class*="ui-button-primary"], [href*="/topics/create"], .inline-flex[class~="bg-gold-400"], .inline-flex[class~="bg-panel-gold-fill"])):not(:where([class*="danger"], [class*="destructive"], [class*="bg-red"], :disabled)) {
+    background: var(--portal-primary) !important;
+    color: var(--portal-primary-text) !important;
+    border-color: var(--mdt-portal-field-border) !important;
+  }
+  #app main :is(button, a[role="button"])${PORTAL_CURRENT}:not(:where([type="submit"], .prose *, .tiptap *, [role="toolbar"] *)) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  #app main :is(button, a[role="button"])${PORTAL_CURRENT}:not(:where(.prose *, .tiptap *, [role="toolbar"] *)) > :is(span, small, svg) {
+    color: inherit !important;
+  }
+  body:has(#app) :is(button, a[role="button"]):is([class*="danger"], [class*="destructive"], [class*="bg-red"]):not([role="menuitem"]) {
+    background: color-mix(in srgb, var(--mdt-portal-danger) 18%, var(--mdt-portal-field)) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-danger) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_TABS} {
+    gap: 3px !important;
+    padding: 3px !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    background: var(--mdt-portal-panel-alt) !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label:has(input[type="radio"])) {
+    box-sizing: border-box !important;
+    min-block-size: 26px !important;
+    padding: 3px 9px !important;
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+    appearance: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+  }
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label:has(input[type="radio"])):hover {
+    background: var(--mdt-portal-cad-hover, var(--mdt-portal-hover)) !important;
+    color: var(--portal-title-text) !important;
+  }
+  ${PORTAL_TABS} > :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [data-state="active"], [data-state="checked"], [class~="bg-panel-gold-fill"], [class~="border-panel-gold-fill"], label:has(input[type="radio"]:checked)) {
+    background: var(--portal-tab-selected) !important;
+    color: var(--portal-tab-selected-text) !important;
+    border-color: var(--mdt-portal-field-border) !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_TABS} > :where(span, div).absolute:is(.pointer-events-none, [aria-hidden="true"]),
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label) > :where(span, div).absolute:is(.pointer-events-none, [aria-hidden="true"]) { display: none !important; }
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label)::before,
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label)::after {
+    background: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+  }
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label:has(input[type="radio"])) > :is(span, svg) { color: inherit !important; }
+  #app main [data-mdt-portal-recent-tabs] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-block-end: 1px solid var(--mdt-portal-border) !important;
+  }
+  #app main [data-mdt-portal-recent-tabs] > button {
+    inline-size: 100% !important;
+    min-block-size: 30px !important;
+    padding: 5px 8px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text) !important;
+    text-align: center !important;
+    font-weight: 600 !important;
+  }
+  #app main [data-mdt-portal-recent-tabs] > button:hover { background: var(--mdt-portal-hover) !important; }
+  #app main [data-mdt-portal-recent-tabs] > button:is([aria-selected="true"], [aria-pressed="true"], [data-state="active"], [class~="bg-panel-gold-fill"], [class~="border-panel-gold-fill"], [class~="border-panel-accent"], [class~="border-gold-400"]) {
+    background: var(--portal-selected) !important;
+    box-shadow: inset 0 -2px var(--portal-selection-edge) !important;
+  }
+  :scope[data-mdt-portal-section="hotline"] #app main div:has(> [role="radiogroup"][aria-label="Filter messages by status"]) {
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    padding: 0 !important;
+    background: var(--mdt-portal-field) !important;
+  }
+  :scope[data-mdt-portal-section="hotline"] ${PORTAL_HOTLINE_FILTERS} {
+    inline-size: auto !important;
+    flex-wrap: wrap !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  :scope[data-mdt-portal-section="hotline"] ${PORTAL_HOTLINE_FILTERS} > button {
+    min-block-size: 32px !important;
+    padding: 4px 9px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    box-shadow: inset -1px 0 var(--mdt-portal-border) !important;
+  }
+  :scope[data-mdt-portal-section="hotline"] ${PORTAL_HOTLINE_FILTERS} > button:last-child { box-shadow: none !important; }
+  :scope[data-mdt-portal-section="hotline"] ${PORTAL_HOTLINE_FILTERS} > button:hover {
+    background: var(--mdt-portal-hover) !important;
+  }
+  :scope[data-mdt-portal-section="hotline"] ${PORTAL_HOTLINE_FILTERS} > button[aria-checked="true"] {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+    box-shadow: inset 0 -2px var(--portal-selection-edge) !important;
+  }
+  :scope[data-mdt-portal-section="hotline"] ${PORTAL_HOTLINE_FILTERS} > button:focus-visible { outline-offset: -2px !important; }
+
+  #app main :where([class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"], [class^="text-gold-"], [class*=" text-gold-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-notice) !important; }
+  #app main :where([class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-sky-"], [class*=" text-sky-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-info) !important; }
+  #app main :where([class^="text-violet-"], [class*=" text-violet-"], [class^="text-purple-"], [class*=" text-purple-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-award) !important; }
+  #app main :where([class^="text-red-"], [class*=" text-red-"], [class^="text-rose-"], [class*=" text-rose-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-negative) !important; }
+  #app main :where([class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-green-"], [class*=" text-green-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-positive) !important; }
+
+  #app main span.inline-flex.border[class*="border-state-"][class*="text-state-"]:not(:where(.prose *, .tiptap *, [contenteditable] *)) {
+    background: color-mix(in srgb, currentColor 8%, var(--mdt-portal-field)) !important;
+    border-color: color-mix(in srgb, currentColor 45%, var(--mdt-portal-field)) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  :scope[data-mdt-portal-section="manuals"] #app main :is(div, section)[class*="border-state-success/"][class*="bg-state-success/"]:not(:where(.prose *, .tiptap *)) {
+    background: color-mix(in srgb, var(--portal-positive) 8%, var(--mdt-portal-field)) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-inline-start: 2px solid var(--portal-positive) !important;
+    border-radius: 2px !important;
+  }
+  :scope[data-mdt-portal-section="manuals"] #app main span.inline-flex.rounded.bg-panel-raised-2:has(> svg) {
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  #app main .casefile-v2 :is(.cftabs, .rst, .cfv2-btn, .cfcb, .cvtag, .cover-pill, .tic, .ot-i, .edit, .pbfold, [role="menuitem"]):not(:where(.prose *, .tiptap *, [contenteditable] *)) {
+    border-radius: 2px !important;
+  }
+  #app main .casefile-v2 .pb {
+    background: var(--portal-window) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px 2px 0 0 !important;
+  }
+  #app main .casefile-v2 .pw {
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 0 0 2px 2px !important;
+  }
+  #app main .casefile-v2 :is(.cfv2-btn, .edit, .cfcb) {
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+  }
+  #app main .casefile-v2 :is(.cfv2-btn, .edit, .cfcb):hover:not(:disabled) {
+    background: var(--mdt-portal-hover) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  #app main .casefile-v2 .cfcb.gold {
+    background: var(--portal-primary) !important;
+    color: var(--portal-primary-text) !important;
+  }
+  #app main .casefile-v2 .rst .rshd {
+    color: var(--portal-notice) !important;
+  }
+
+  :scope[data-mdt-portal-section="generators"] ${PORTAL_GENERATOR_TILE},
+  :scope[data-mdt-portal-section="generators"] ${PORTAL_GENERATOR_TILE} > span.border:has(> svg) {
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  :scope[data-mdt-portal-section="generators"] ${PORTAL_GENERATOR_TILE}:hover {
+    border-color: var(--mdt-portal-field-border) !important;
+    background: var(--mdt-portal-hover) !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main :is(button, [role="option"]):is(.w-full, [class*="justify-between"]):has(> :is(code, span, div)):not(:where(.prose *, [role="toolbar"] *)) {
+    min-block-size: 32px !important;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+    box-shadow: none !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main :is(button, [role="option"]):is(.w-full, [class*="justify-between"]):has(> :is(code, span, div)):is(:hover, [aria-selected="true"], [data-highlighted]) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main :is(button, [role="option"]):is(.w-full, [class*="justify-between"]) :where(small, .text-panel-faint, .text-panel-muted) {
+    color: var(--mdt-portal-text-muted) !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main section > button.group[aria-expanded].w-full {
+    min-block-size: 32px !important;
+    padding: 5px 10px !important;
+    border-radius: 2px !important;
+    background: var(--portal-window) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main section > button.group[aria-expanded].w-full:hover {
+    background: var(--mdt-portal-hover) !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main .grid[class*="grid-cols-"]:has(> label > input[type="checkbox"]) {
+    row-gap: 9px !important;
+    column-gap: 14px !important;
+    align-items: start !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main .grid[class*="grid-cols-"] > label:has(> input[type="checkbox"]) {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    min-inline-size: 0 !important;
+    padding-inline: 0 !important;
+    line-height: 16px !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main .grid[class*="grid-cols-"] > label > input[type="checkbox"] {
+    flex: 0 0 16px !important;
+    inline-size: 16px !important;
+    block-size: 16px !important;
+    margin: 0 !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main ${PORTAL_REPORT_SHEET},
+  :scope[data-mdt-portal-section="generators"] #app main ${PORTAL_REPORT_SHEET} :is(table, thead, tbody tr, th, td) {
+    background: #fff !important;
+    color: #161616 !important;
+  }
+  :scope[data-mdt-portal-section="generators"] #app main ${PORTAL_REPORT_SHEET},
+  :scope[data-mdt-portal-section="generators"] #app main ${PORTAL_REPORT_SHEET} :is(h1, h2, h3, h4, .font-serif) {
+    font-family: "Times New Roman", serif !important;
+  }
+  ${PORTAL_TABS} > :is(button, a[role="tab"]):is(:disabled, [aria-disabled="true"]) { opacity: .6 !important; }
+  #app :is(button, a, input, select, textarea, [role="button"]):is(:disabled, [aria-disabled="true"]) { opacity: 0.6 !important; }
+  #app a:not(:where(aside *, header *, [role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"], [class*="bg-"], .prose *, .tiptap *)) { color: var(--portal-link) !important; }
+  body:has(#app) :is(a, button, input, textarea, select, [tabindex], [contenteditable]):focus-visible {
+    outline: 2px solid var(--portal-link) !important;
+    outline-offset: 1px !important;
+  }
+  #app .bg-white:not(:where(.prose *, .tiptap *, [contenteditable] *)) { background-color: var(--mdt-portal-field) !important; }
+  #app .bg-white :is(.text-black, .text-slate-900, .text-gray-900, .text-zinc-900):not(:where(.prose *, .tiptap *, [contenteditable] *)) {
+    color: var(--mdt-portal-text) !important;
+  }
+  #app ::-webkit-scrollbar { width: 12px; height: 12px; }
+  #app ::-webkit-scrollbar-track { background: var(--mdt-portal-scroll-track); }
+  #app ::-webkit-scrollbar-thumb { background: var(--mdt-portal-scroll-thumb); border: 1px solid var(--mdt-portal-border); }
+}
+@keyframes mdt-portal-progress {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+`
 
 function isForumHost() {
   try {
@@ -110,7 +1245,8 @@ function isTopicPage() {
 
 function themeNow() {
   if (!isForumHost() || !isTopicPage()) return 'off'
-  return SKINS.includes(theme) ? theme : 'p1'
+  // Original MDC keeps the classic reader on the three law pages.
+  return theme === 'off' ? 'light' : theme
 }
 
 function buildCss(p) {
@@ -348,6 +1484,7 @@ function styleEl() {
 
 function applyTheme(next) {
   if (typeof next === 'string') theme = SKINS.includes(next) ? next : 'p1'
+  if (isLspdSite) return
   const mode = themeNow()
   const el = styleEl()
   if (mode === 'off') {
@@ -438,6 +1575,18 @@ function sendSound(name) {
 }
 
 function watchClicks() {
+  if (isLspdSite) {
+    const activateMdc = (event) => {
+      if (event.type === 'auxclick' && event.button !== 1) return
+      const link = event.target.closest?.('a[href]')
+      if (link?.origin !== 'https://mdc.gta.world') return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      ipcRenderer.sendToHost('mdt:portal-open-mdc')
+    }
+    document.addEventListener('click', activateMdc, true)
+    document.addEventListener('auxclick', activateMdc, true)
+  }
   document.addEventListener('click', (e) => {
     const t = e && e.target
     if (!t || !t.closest) return
@@ -457,7 +1606,12 @@ function reportPage() {
 }
 
 ipcRenderer.on('mdt:set-skin', (_e, next) => applyTheme(next))
-ipcRenderer.on('mdt:penal-filter', (_e, query) => filterPenal(query))
+ipcRenderer.on('mdt:portal-skin', (_e, palette) => {
+  if (isLspdSite) applyLspdTheme(palette)
+})
+ipcRenderer.on('mdt:penal-filter', (_e, query) => {
+  if (!isLspdSite) filterPenal(query)
+})
 
 let VIEW_KEY_COMBOS = null
 const HOTKEYS = {
@@ -503,8 +1657,10 @@ window.addEventListener('keydown', (e) => {
 function boot() {
   applyTheme()
   watchClicks()
-  reportPage()
-  if (lastQuery) filterPenal(lastQuery)
+  if (!isLspdSite) {
+    reportPage()
+    if (lastQuery) filterPenal(lastQuery)
+  }
 }
 
 if (document.readyState === 'loading') {
@@ -513,7 +1669,7 @@ if (document.readyState === 'loading') {
   boot()
 }
 
-if (typeof MutationObserver === 'function') {
+if (!isLspdSite && typeof MutationObserver === 'function') {
   let pending = 0
   const observer = new MutationObserver(() => {
     if (pending) return
