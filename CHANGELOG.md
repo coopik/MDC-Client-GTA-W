@@ -2,26 +2,35 @@
 
 ## 1.1.4 - 2026-12-06
 
-- Add a Portal tab for the live LSPD Staff Portal. It uses the selected app skin and keeps its GTA World sign-in session separate from Database and the law tabs. The Portal toolbar includes Back, Forward, Reload, Emergency Map and Paperwork.
-- Rename the main MDC tab to Database. Paperwork opens Portal Generators from any tab, while the Portal's MDC link returns to the open Database tab.
-- Add Portal settings for left or right navigation, a compact rail and a choice of start page. Both navigation panels move together, and the account menu opens inside the window.
-- Theme the Portal's loading and sign-in screens, Discussions, Mail, personnel profiles, Manuals, case files, Hotline and Generators. Improve status contrast, search fields, badges, dividers and keyboard focus while preserving native forms and white report previews.
-- Use consistent borders on Portal training panels, contributions cards and rank badges. Match the Notice Board's officer filter to the search field in both size and alignment.
-- Keep pending case titles readable on hover, align the two Contributions charts, and use consistent search frames, borders and controls in Intelligence registers and case dialogs.
-- Match Intelligence dropdowns, filters, sorting controls and row menus to the selected skin, including readable hover and active states.
-- Apply the shared button and border styles to case creation, case details, CCR reports, Records category lists and discussion posts.
-- Restyle Discussions badges, align New topic with search, and give the topic sort, post actions and case desk controls consistent borders and colors.
-- Add sort dropdowns to the Intelligence registers, case desks and CCR list. Use readable Records action colors and skin-matched accents on Records and Intelligence Submissions.
-- Theme the post edit-history overlay, square off selected Records categories, align repeating CCR controls, and fit the account portrait to its circular frame.
-- Keep the account portrait circular in compact navigation and restyle the unit, New and IC/OOC badges in changelogs.
-- Align the File my points dropdown with its field, add bordered points controls, and update the Portal switches and calendar buttons.
-- Stack Community submission statuses below their references, inset the CCR crime code column, and restyle the Home Console shortcuts, Personnel badges and course drawer.
-- Give Department Staff statuses the Portal badge style, add padding to the course introduction, and improve contrast for course enrolment and date-picker controls.
-- Inset Quick Access cards and bookmark buttons, match the Personnel Record status badge to Department Staff, and render course enrolment buttons with the Portal palette.
-- Match the Personnel Record badge height to its header controls, square Records category hover highlights, and close corner gaps around joined Portal table and form footers.
-- Keep About dialog download status on its own line so long installer filenames and error messages stay clear of the update buttons.
-- Keep the classic reading layout in Penal Code, DEPA and SHAFT Act when Original MDC is selected. Smooth the title, menu and tab separators on Aero skins.
-- Reduce background Portal styling work and send shortcut updates when mappings change or a view loads. Add Electron coverage for Portal routing, the six skins, form layout and the law viewers.
+### LSPD Staff Portal
+
+The Staff Portal now opens in its own tab inside PatrolOne. The old MDC tab is called **Database**, and the Portal keeps its own GTA World sign-in. You can open Paperwork from any tab, then use the Portal’s **MDC** link to get back to Database.
+
+The Portal toolbar has Back, Forward, Reload, Emergency Map, and Paperwork. In settings, you can pick a start page, move the navigation to either side of the window, or switch to a compact sidebar. The account menu fits inside the window in both sidebar modes.
+
+### Records, case files, and Intelligence
+
+- Added sort dropdowns to Intelligence registers, Case Desks, and the CCR list. Search fields, filters, and row menus now follow the selected skin.
+- Fixed a hover color that made pending case titles hard to read. Cleaned up the controls for opening cases, reviewing case details, and filling in CCR reports.
+- Spaced out the move and remove buttons on repeating CCR rows. Added padding to the crime code column.
+- Squared off the Records category highlights and fixed the white gaps at the corners of table and form footers.
+- In Community Portal Submissions, the follow-up text now wraps below the **Accepted** badge.
+
+### Personnel and Home
+
+- The **By Week** and **By Record Type** charts now line up. In **File my points**, the fields have visible borders and the dropdown opens directly in line with its field.
+- Updated the badges on Department Staff, My Personnel Record, Courses, and Vacancy Postings. The **Active** badge on a personnel record is now the same height as **Update record**.
+- Gave the course introduction more room and fixed a Windows rendering issue that made **Start it** look gray.
+- Added space around Quick Access cards and moved their bookmark buttons away from the edges. Calendar icons now stay transparent when hovered or when the picker is open.
+
+### Discussions, News, and the rest of the client
+
+- **New topic** now lines up with search. Updated the topic sort, **Quote** and **Reply** buttons, board badges, and post edit history.
+- Matched the Notice Board’s officer filter to the search field and cleaned up the unit, **New**, and **IC/OOC** badges in changelogs.
+- Extended skin support across Portal sign-in, Mail, Manuals, Hotline, and Generators. Report previews still use a white page.
+- Penal Code, DEPA, and SHAFT Act keep their classic reading layout with **Original MDC** selected. Smoothed the title, menu, and tab separators in the Aero skins.
+- Long installer names and download errors now have their own line in the About window.
+- Reduced background work in the Portal and added tests for navigation, form layout, the law tabs, and all six skins.
 
 ## 1.1.3 - 2026-10-25
 
