@@ -6,6 +6,20 @@
 - Rename the main MDC tab to Database. Paperwork opens Portal Generators from any tab, while the Portal's MDC link returns to the open Database tab.
 - Add Portal settings for left or right navigation, a compact rail and a choice of start page. Both navigation panels move together, and the account menu opens inside the window.
 - Theme the Portal's loading and sign-in screens, Discussions, Mail, personnel profiles, Manuals, case files, Hotline and Generators. Improve status contrast, search fields, badges, dividers and keyboard focus while preserving native forms and white report previews.
+- Use consistent borders on Portal training panels, contributions cards and rank badges. Match the Notice Board's officer filter to the search field in both size and alignment.
+- Keep pending case titles readable on hover, align the two Contributions charts, and use consistent search frames, borders and controls in Intelligence registers and case dialogs.
+- Match Intelligence dropdowns, filters, sorting controls and row menus to the selected skin, including readable hover and active states.
+- Apply the shared button and border styles to case creation, case details, CCR reports, Records category lists and discussion posts.
+- Restyle Discussions badges, align New topic with search, and give the topic sort, post actions and case desk controls consistent borders and colors.
+- Add sort dropdowns to the Intelligence registers, case desks and CCR list. Use readable Records action colors and skin-matched accents on Records and Intelligence Submissions.
+- Theme the post edit-history overlay, square off selected Records categories, align repeating CCR controls, and fit the account portrait to its circular frame.
+- Keep the account portrait circular in compact navigation and restyle the unit, New and IC/OOC badges in changelogs.
+- Align the File my points dropdown with its field, add bordered points controls, and update the Portal switches and calendar buttons.
+- Stack Community submission statuses below their references, inset the CCR crime code column, and restyle the Home Console shortcuts, Personnel badges and course drawer.
+- Give Department Staff statuses the Portal badge style, add padding to the course introduction, and improve contrast for course enrolment and date-picker controls.
+- Inset Quick Access cards and bookmark buttons, match the Personnel Record status badge to Department Staff, and render course enrolment buttons with the Portal palette.
+- Match the Personnel Record badge height to its header controls, square Records category hover highlights, and close corner gaps around joined Portal table and form footers.
+- Keep About dialog download status on its own line so long installer filenames and error messages stay clear of the update buttons.
 - Keep the classic reading layout in Penal Code, DEPA and SHAFT Act when Original MDC is selected. Smooth the title, menu and tab separators on Aero skins.
 - Reduce background Portal styling work and send shortcut updates when mappings change or a view loads. Add Electron coverage for Portal routing, the six skins, form layout and the law viewers.
 

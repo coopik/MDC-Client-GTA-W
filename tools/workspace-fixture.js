@@ -163,6 +163,9 @@ function lspdFixture(pathname) {
     <button id="portal-settings">Settings</button>
     <a id="dashboard-badge" class="stock-navy" data-identity-plaque="case" href="/panel/users/local?tab=awards"><div class="plaque-in stock-navy"><img src='${seal}' width="50" height="50" alt="Badge"><span class="font-serif text-white">Fixture officer</span><span class="plaque-no">No. 12345</span></div></a>
     <section id="dashboard-card" class="ui-card bg-linear-to-br"><header>Today</header>Dashboard content ${statusChip('case-open', 'Open')}</section>
+    <a id="pending-case" class="group" href="/panel/casefiles/local/detail"><span class="group-hover:text-gold-200">Pending case title</span><span data-case-lead>Lead</span></a>
+    <p>Lead: <span id="desk-rank" data-test="rank-badge" class="inline-flex rounded-md ring-1" style="color:rgb(61,158,255)">PO II</span> Fixture officer</p>
+    <div class="ctb"><div class="card" data-my-contributions-card><div class="card-h">My Contributions</div></div></div>
     <section id="dashboard-waiting" class="rounded-xl native-navy"><header>Waiting on you</header>Nothing is waiting.</section>
     <section class="ui-card"><header><h2 id="dashboard-recent">New since you last looked</h2></header><div class="flex"><button id="recent-everything" class="border-panel-accent">Everything</button><button id="recent-units">Your units</button></div></section>`
   const personnel = `<header class="profile-layout"><div><div class="profile-title">Fixture officer</div><span id="profile-rank" class="rounded-full"><span class="rank-dot"></span>POLICE OFFICER II</span></div>
@@ -170,25 +173,130 @@ function lspdFixture(pathname) {
     <div class="badge-edge"></div>
     <div id="awards-display" class="bg-panel-sunken rounded-lg border"><div><img class="object-contain" src='${seal}' width="75" height="75" alt="Badge"><p>Police Officer</p><h2>Fixture officer</h2></div></div>
     <section class="ui-card"><header>Service record</header><div class="flex"><button>All</button><label id="service-search-frame" class="stock-pill"><svg width="14" height="14" aria-hidden="true"></svg><input id="service-search" placeholder="Search the record"></label></div></section>`
+  const casePath = '/panel/casefiles/local/detail'
+  const caseDrawer = `<div class="casefile-v2 cfv2-layer"><aside role="dialog" aria-label="Persons of Interest" data-v2-drawer>
+    <label class="psearch"><svg width="14" height="14" aria-hidden="true"></svg><input data-v2-register-search placeholder="Search people"></label>
+    <select class="sel"><option>By role</option></select><button class="btn pri" data-v2-record>Record someone</button>
+    <div class="pchips" role="group" aria-label="Filter by role"><button class="pchip on" aria-pressed="true">Anyone</button><button class="pchip" aria-pressed="false">Subject</button></div>
+    <section class="pgrp2" data-v2-register-list><div class="prow2" data-v2-register-row>
+    <span class="prl r-involved_officer toned">Involved officer</span><span class="plinks"><a class="lk" href="#mdc">MDC</a></span></div></section>
+    <button class="btn pri" data-v2-drawer-done>Done</button></aside></div>`
   const pages = {
+    '/panel/changelogs/local': `<header><h1>Bureau changelog</h1></header>
+    <span data-changelog-unit class="inline-flex rounded-md border border-state-neutral/32 text-state-neutral">Operations - South Bureau</span>
+    <article data-entry><span data-entry-new class="rounded-md text-gold-200">New</span>
+    <span data-entry-voice data-kind="ooc" class="rounded-md text-cat-violet">OOC</span>
+    <span data-entry-title>Bureau update</span></article>`,
     '/': '<section class="bg-white"><h1>LSPD Website</h1></section>',
     '/panel/dashboard': dashboard,
+    '/panel/dashboard/console': `<div data-view-root="console"><section class="border"><header>Quick Access</header>
+    <div data-quick-group><div>Recently used</div><ul style="display:grid;grid-template-columns:minmax(0,220px);gap:0;padding:0">
+      <li class="border" style="display:flex;align-items:center;gap:0;padding:0"><a data-quick-tile style="flex:1" href="#form">Recent form</a><button data-form-bookmark>Bookmark</button></li>
+    </ul></div>
+    <div data-quick-group><div>Most used</div><ul style="display:grid;grid-template-columns:minmax(0,220px);gap:0;padding:0">
+      <li class="border" style="display:flex;align-items:center;gap:0;padding:0"><a data-quick-tile style="flex:1" href="#form">Frequent form</a><button data-form-bookmark>Bookmark</button></li>
+    </ul></div></section></div>`,
     '/panel/users/local': personnel,
+    '/panel/personnel-record': `<header><h1>Personnel Record</h1>
+    <span class="rounded-md text-state-success ring-1 ring-state-success/32">Active</span><button style="height:32px">Update record</button></header>`,
+    '/panel/training/files/local': `<header><h1>Training file</h1></header>
+    <div data-file-view-switch class="rounded-lg border"><button aria-pressed="true">Training criteria</button><button aria-pressed="false">Linked forms</button></div>
+    <div data-template-intro class="manual-prose rounded-lg border">Training criteria introduction</div>
+    <ul data-criteria-columns class="rounded-lg border"><li><div data-criterion-exam-row class="rounded-md border">Required exam</div></li></ul>`,
+    '/panel/contributions/mine': `<div class="ctb"><div class="seg"><button>December</button><button>All time</button></div>
+    <div class="card" data-my-contributions-card><div class="card-h">My Contributions</div></div>
+    <div class="on-desktop"><div class="cols"><div class="card"><div class="card-h">By Record Type</div><p>A record type</p><span class="pill">Counted</span></div>
+    <div class="card"><div class="card-h">By Week</div><p>Weekly chart</p></div></div></div></div>`,
+    '/panel/contributions/local/file': `<div data-import-entry style="display:grid;grid-template-columns:180px 92px;gap:8px">
+    <div><label for="entry-option">What you did</label><select id="entry-option" data-entry-option onchange="document.getElementById('entry-points').value=3">
+    <option value="">Pick what you did…</option><option value="exercise">Host a training exercise</option></select></div>
+    <div><label for="entry-points">Points</label><input id="entry-points" type="number" data-entry-points min="1" value="1"></div></div>`,
+    '/panel/training/courses': `<button type="button" role="switch" aria-checked="false" onclick="this.setAttribute('aria-checked','true')"><span class="rounded-full" aria-hidden="true"></span></button>
+    <button data-course-card type="button" onclick="document.querySelector('[data-course-panel]').hidden=false">
+      Course <span data-pill data-course-gives>Qualification</span><span data-course-status>Open for all</span>
+    </button><template id="course-drawer"><aside role="dialog" data-course-panel hidden>
+      <header><h2>Course</h2><button data-course-panel-close type="button">×</button></header>
+      <div><details data-course-intro><summary style="padding:0">Read the introduction</summary><div class="manual-prose">Introduction</div></details></div>
+      <footer data-course-enrolment><button class="ui-button rounded-full" style="appearance:button" data-variant="primary" type="button"><span class="ui-button__label">Start it</span></button></footer>
+    </aside></template><script>document.body.append(document.getElementById('course-drawer').content.cloneNode(true))</script>`,
+    '/panel/vacancies': `<span data-assignment-badge data-kind="primary">Primary</span><span data-assignment-badge data-kind="secondary">Secondary</span>`,
+    '/panel/users': `<table><tbody><tr><td data-staff-status><span class="inline-flex rounded-md text-state-success">Active</span></td></tr></tbody></table>`,
+    '/panel/records/community': `<div class="tbl cc-list" data-records-list-table><table><tbody><tr><td class="ref">
+      <span class="whol m2"><span class="st ok">Accepted</span><span class="age old">Needs a conclusion</span></span>
+    </td></tr></tbody></table><div class="foot" data-records-list-foot>1 submission</div></div>`,
+    '/panel/leave': `<div style="position:relative;width:200px"><input aria-label="First day" style="box-sizing:border-box;width:100%;height:36px">
+    <button type="button" class="rounded-md bg-panel-raised" aria-label="Open calendar" aria-expanded="false"
+      data-date-trigger style="position:absolute;right:0;width:34px" onclick="this.setAttribute('aria-expanded','true')">▦</button></div>
+    <div style="position:relative;width:200px"><input aria-label="Last day" role="combobox" aria-haspopup="dialog" style="box-sizing:border-box;width:100%;height:36px">
+    <button type="button" class="rounded-md bg-panel-raised" aria-label="Choose date from calendar" aria-haspopup="dialog" aria-expanded="false"
+      style="position:absolute;right:0;width:34px;background:#696969">▦</button></div>`,
+    '/panel/notice-board': `<header><h1>Notice Board</h1></header>
+    <div id="notice-tools" class="flex">
+      <div id="notice-search"><svg width="14" height="14"></svg><input type="search" aria-label="Search the notice board" placeholder="Search notices and officers"></div>
+      <div data-notice-officer-filter><div>
+        <div class="flex border rounded-md"><span data-picker-chosen>Fixture officer</span><button type="button" aria-label="Change officer, currently Fixture officer">×</button></div>
+      </div></div>
+    </div>
+    <article data-notice-card class="border rounded-lg"><span id="notice-kind" class="rounded-md ring-cat-cyan/32 text-cat-cyan">Personnel Change</span></article>`,
     '/panel/manuals/department_manual': `<header><h1>Department Manual</h1><div id="manual-divider" class="badge-edge" aria-hidden="true"></div></header>
     <div id="manual-ack" class="rounded-lg border border-state-success/32 bg-state-success/12"><span class="text-state-success">You signed v3 as read and understood</span></div>
     ${statusChip('manual-active', 'Active')} <span id="manual-version" class="inline-flex rounded bg-panel-raised-2"><svg></svg>Signed v3</span>`,
-    '/panel/casefiles/local/detail': `<div class="casefile-v2">
+    '/panel/casefiles/traffic_division': `<div class="casefile-desk" data-desk><header data-desk-header><span data-desk-flag>Restricted by default</span></header><button class="btn gold" data-desk-open-case-toggle aria-expanded="false">Open a case</button>
+    <div class="panel ncase" data-desk-open-case role="region" aria-label="Open a case" hidden>
+    <div class="phd"><h2>Open a case</h2><button class="iconb sm" aria-label="Close form">×</button></div>
+    <form class="ncg"><label>Title <input data-open-case-title required></label><label>Owning unit <select data-open-case-unit><option>Traffic Division</option></select></label></form>
+    <div class="pft"><button class="btn">Cancel</button><button class="btn gold" data-open-case-submit disabled>Open the case</button></div></div>
+    <div data-desk-filters><span class="pk"><button class="sel" data-desk-unit-picker aria-expanded="false">Every unit</button></span>
+    <button class="chipt" data-desk-only-mine aria-pressed="false">Only mine</button></div>
+    <span class="sort"><button data-desk-sort>Newest opened</button></span>
+    <div class="tbl" data-desk-table><table><tbody><tr><td>No open cases</td></tr></tbody></table>
+    <div class="foot" data-desk-footer>0 cases</div></div></div>`,
+    '/panel/records/ccr/local': `<div data-ccr-report-scroll>
+    <section class="card sum" data-ccr-summary><span class="pill bl" data-ccr-lane>From an officer</span><button class="iconb" data-ccr-copy>Copy</button></section>
+    <section class="card form" data-ccr-report-form><div class="fgrid">Report fields
+    <table data-ccr-crimes><thead><tr><th>Code</th><th>Offence</th></tr></thead></table></div></section></div>`,
+    '/panel/intelligence/mine': `<div class="intel-db"><a class="btn gold" data-intel-submit href="/panel/intelligence/new">Submit intelligence</a>
+    <div class="xsec" data-intel-asking>Requests <span class="cnt" data-intel-asking-count>1</span></div>
+    <article data-intel-asking-card><span class="xpri medium">Medium</span><a class="btn sm" data-intel-submit-against href="/panel/intelligence/new?requirement=local">Submit against this</a></article></div>`,
+    '/panel/intelligence/new': `<div class="intel-db"><section class="xcard" data-intel-guidance>Intelligence guidance</section>
+    <button class="xopt" aria-pressed="true">Urgent</button><button class="btn gold" data-intel-submit-go disabled>Submit intelligence</button></div>`,
+    '/panel/records/crime_complaint_report_officer/new': `<section><label>Blood submission labels</label>
+    <div data-several-entry class="flex"><input aria-label="Blood submission label"><div class="flex">
+    <button class="rounded move" aria-label="Move entry up" title="Move up" disabled>↑</button><button class="rounded move" aria-label="Move entry down" title="Move down">↓</button><button class="rounded remove" aria-label="Remove entry" title="Remove this one">×</button>
+    </div></div></section>`,
+    '/panel/records/browse/traffic-division': `<div class="rx-cat rx-page record-hue" data-records-category-page style="--hue: 186">
+    <header data-category-header><nav class="crumb"><a href="#records">Records</a></nav><p class="sub" data-category-description>Two forms</p></header>
+    <div class="tbl" data-category-list><table><tbody><tr><td><span class="record-hue-tile">Form</span><a class="btn gold" data-record-new href="#new">New</a><a class="btn op" data-record-open href="#open">Open</a></td></tr></tbody></table>
+    <div class="foot" data-category-foot>1 form</div></div></div>`,
+    [casePath]: `<div class="casefile-v2">
     <button class="cfv2-btn cfv2-sact" aria-haspopup="menu">Select action</button><div role="menu"><button role="menuitem" class="rounded-lg">History</button></div>
     <nav class="cftabs"><button aria-pressed="true"><span class="tic">Icon</span>Overview</button><button>Tasks</button></nav>
     <section class="rst" role="note"><div class="rshd">Why this case is restricted</div></section>
     <div class="pcol"><div class="pb">Case file information <button class="edit">Edit</button></div><div class="pw">Fixture case</div></div>
     <button class="cfcb gold">Submit for review</button>
+    <article data-v2-front><section class="pkcd"><header class="pkch">Person of Interest File <a class="pkhl mdc" href="#mdc">MDC</a></header><div class="pkthr2">Restricted</div></section>
+    <div class="pkg"><div class="pkrow" data-v2-row><a class="pkbtn mdc" href="#mdc">MDC</a></div></div>
+    <div class="spo" data-v2-exhibit><button class="spob" aria-expanded="true">Exhibit 1</button><div class="dxb" data-dossier-detail>Evidence details</div></div></article>
+    <div class="casefile-review"><section class="card" data-test="review-pending"><button class="btn" data-test="review-withdraw-request">Withdraw request</button></section>
+    <section class="rv-card" data-v2-log>Review history</section></div>
     <div class="prose"><div class="edit" id="case-authored-card" style="border-radius:9px">Authored content</div></div></div>`,
-    '/panel/discussions': `<header id="boards-header"><div class="flex nowrap"><div><nav>Discussions</nav><h1>All boards</h1></div><div class="flex nowrap" id="board-header-actions"><button>Bookmark</button><input type="search" placeholder="Search all boards"><a href="/panel/discussions/boards/local/topics/create">New topic</a></div></div></header>
+    '/panel/casefiles/groups': `<div class="register-list" data-register-list>
+    <span class="tabs2" data-group-status-tabs><button class="on">Active</button><button>Archived <i>0</i></button></span>
+    <span class="relative srch"><svg width="14" height="14" aria-hidden="true"></svg><input data-register-search placeholder="Name or alias" aria-label="Name or alias"></span>
+    <span class="pk" data-register-kind-filter><button class="sel" aria-expanded="true">All kinds</button>
+    <div class="udrop"><div class="ulist" role="listbox"><button class="on" role="option" aria-selected="true">All kinds</button>
+    <button role="option" aria-selected="false">Gang <em>1</em></button></div></div></span>
+    <span class="sort"><button data-register-sort>Last updated</button></span>
+    <div class="tbl" data-register-table><table><thead><tr><th>Group</th></tr></thead>
+    <tbody><tr><td><span class="th lo">Low</span><i class="rank" data-rank-chip style="color:#3d9eff">PO II</i><button data-register-row-menu aria-label="Row actions">…</button>
+    <div class="dropmenu"><button>Open group</button></div></td></tr><tr><td class="none">No results</td></tr></tbody></table></div></div>`,
+    '/panel/discussions': `<header id="boards-header"><div class="flex nowrap"><div><nav>Discussions</nav><h1>All boards</h1></div><div class="flex nowrap" id="board-header-actions"><button>Bookmark</button><form role="search"><svg width="16" height="16"></svg><input type="search" aria-label="Search all boards" placeholder="Search all boards"></form><a data-new-topic href="/panel/discussions/boards/local/topics/create">New topic</a></div></div></header>
     <div id="unread-banner" class="border flex nowrap" role="status"><div>Nothing new in the topics you watch or are mentioned in. <a href="/panel/discussions/unread">Show every unread topic</a> · <a href="/panel/discussions/new">New posts</a></div><div>Super Admins and Staff Officers can read every board</div></div>
-    <section class="ui-card bg-panel-raised"><header>General</header><a id="board" href="/panel/discussions/boards/local">General Discussion</a></section>`,
-    '/panel/discussions/boards/local': '<header><h1>General Discussion</h1><a id="compose" class="inline-flex rounded-full px-3 bg-gold-400" href="/panel/discussions/boards/local/topics/create">New topic</a></header><div id="topic-list" class="overflow-hidden rounded-xl ring-panel-divider native-navy"><div class="grid border-b">Topic</div><a id="topic" target="_blank" href="/panel/discussions/topics/local#p2">Forum topic</a></div>',
-    '/panel/discussions/topics/local': `<header><h1>Forum topic</h1></header><div id="archived-notice" class="rounded-xl stock-navy">Archived after 7 idle days. Read-only, still searchable.</div><article id="p2" class="rounded-xl border-panel-divider native-navy"><div class="border-r">Author</div><div class="prose"><p>Department topic text</p><div id="authored-color" class="rounded-xl" style="background:#16243c">Quoted styling</div></div></article><div class="empty-state"><img class="absolute pointer-events-none" id="discussion-seal" src='${seal}' alt="LSPD crest" style="width:200px;height:200px;transform:translateY(-30px)"><p>Nothing said yet</p></div>`,
+    <section class="ui-card bg-panel-raised"><header>General</header><span data-board-tile>Board icon</span><a id="board" href="/panel/discussions/boards/local">General Discussion</a><span data-access-badge data-tone="department">Everyone</span></section>`,
+    '/panel/discussions/boards/local': `<header><h1>General Discussion</h1><a id="compose" data-new-topic class="inline-flex rounded-full px-3 bg-gold-400" href="/panel/discussions/boards/local/topics/create">New topic</a></header>
+    <div class="flex"><form role="search"><svg width="16" height="16"></svg><input type="search" aria-label="Search this board"></form><label><svg width="14" height="14"></svg>Sort: <select aria-label="Sort topics"><option value="activity">Last activity</option><option value="newest">Newest topics</option></select></label></div>
+    <div id="topic-list" class="overflow-hidden rounded-xl ring-panel-divider native-navy"><div class="grid border-b">Topic</div><a id="topic" target="_blank" href="/panel/discussions/topics/local#p2">Forum topic</a><span data-kind="ic">IC</span><span data-kind="ooc">OOC</span><span data-new-count>2 new</span></div>`,
+    '/panel/discussions/topics/local': `<header><h1>Forum topic</h1></header><div id="archived-notice" class="rounded-xl stock-navy">Archived after 7 idle days. Read-only, still searchable.</div><article id="p2" data-post class="rounded-xl border-panel-divider native-navy"><div class="border-r">Author</div><div class="prose"><p>Department topic text</p><div id="authored-color" class="rounded-xl" style="background:#16243c">Quoted styling</div></div><footer><button data-quote>Quote</button><button>Reply</button></footer></article><div class="empty-state"><img class="absolute pointer-events-none" id="discussion-seal" src='${seal}' alt="LSPD crest" style="width:200px;height:200px;transform:translateY(-30px)"><p>Nothing said yet</p></div>`,
     '/panel/mail': `<header><h1>Mail</h1><a id="mailboxes" class="inline-flex rounded-full px-3 bg-gold-400" href="#mailboxes">My mailboxes</a></header><div class="relative empty-state"><div id="seal-frame" class="absolute pointer-events-none"><img id="mail-seal" src='${seal}' alt=""></div><p>Select a conversation to read it.</p></div>`,
     '/panel/discussions/boards/local/topics/create': '<header><h1>New topic</h1></header>' + composer,
     '/panel/discussions/search': '<header><h1>Search results</h1></header><table><thead><tr><th>Topics</th></tr></thead><tbody><tr><td>No results</td></tr></tbody></table>',
@@ -221,6 +329,8 @@ function lspdFixture(pathname) {
   .bg-panel-sunken{background:#696969;border-radius:8px}
   :root{--color-state-success:#4ade80}
   .text-state-success{color:var(--color-state-success)}
+  :root{--color-gold-200:#ffe39a}
+  .group:hover .group-hover\\:text-gold-200{color:var(--color-gold-200)}
   .border,#manual-ack,.cftabs,.pb,.pw{border:1px solid #aaa}
   .inline-flex{display:inline-flex}
   #manual-ack,.rounded-md,.rounded-lg,.casefile-v2 :is(.rst,.cftabs,.cfv2-btn,.cfcb,.edit,.tic){border-radius:8px}
@@ -236,6 +346,9 @@ function lspdFixture(pathname) {
   .nowrap{white-space:nowrap;flex-wrap:nowrap}
   #unread-banner,#boards-header .flex{gap:8px}
   #board-header-actions input{width:250px}
+  :is([data-board-tile],[data-access-badge],[data-kind],[data-new-count]){border:1px solid #aaa;border-radius:8px}
+  [data-kind="ic"]{color:#5eead4}
+  [data-new-topic]{display:inline-flex;height:32px}
   .profile-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:12px}
   #profile-awards{display:flex;gap:12px;align-items:center;padding:10px;border:2px solid #ac7822;background:linear-gradient(#16243c,#0c1425)}
   #profile-awards:hover,#profile-awards .nameplate{background:#696969}
@@ -258,6 +371,36 @@ function lspdFixture(pathname) {
   #dashboard-badge{display:inline-block}#dashboard-badge div{padding:8px}
   #dashboard-recent{max-width:12ch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .flex{display:flex}
+  .ctb :is(.card,.seg,.pill){border:1px solid #aaa;border-radius:12px}
+  .ctb .cols{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+  .ctb .cols>.card+.card{margin-top:14px}
+  @media(width <= 820px){.ctb .cols{grid-template-columns:1fr}}
+  :is(.psearch,.pchips,.pchip,.sel,.btn,.lk,.pgrp2,.prl,.pkcd,.pkthr2,.pkhl,.srch,.tbl,[data-register-row-menu]){border:1px solid #aaa;border-radius:8px}
+  :is(.udrop,.dropmenu){background:#696969;border-radius:8px}
+  :is(.ulist,.dropmenu) button{border-radius:4px;color:#ffe39a}
+  :is(.ncase,.pkrow,.spo,.dxb,[data-ccr-report-scroll] .card,.fgrid,.pkbtn){border:1px solid #aaa;border-radius:8px}
+  [data-desk] .btn.gold{background:#244f78;color:white;border-radius:5px}
+  .record-hue[style]{--record-hue-ink:#3ececc}
+  .record-hue .crumb a,.record-hue-tile{color:var(--record-hue-ink)}
+  [data-category-description]{border-bottom:1px solid var(--record-hue-ink)}
+  .intel-db .xpri{color:#8ab4e8;border-radius:4px}
+  [data-record-new]{background:#244f78}
+  [data-records-category-row]{display:flex;gap:4px;border-radius:10px;background:#ddd}
+  [data-records-category-row] a{flex:1;border-radius:10px}
+  .tbl>.foot,.panel>.pft{background:#dcdad5;border-radius:0 0 8px 8px}
+  [data-several-entry] .move{padding:4px}
+  [data-several-entry] .remove{padding:8px}
+  [data-history-dialog]{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+  [data-history-dialog][hidden]{display:none}
+  [data-history-dialog] .glass-focus{max-height:85vh;overflow-y:auto;background:#1a2b47;border-radius:12px;padding:20px;width:min(600px,100%)}
+  [data-history-dialog] [data-content-history]{margin:0}
+  :is(.psearch,.srch){display:inline-flex;gap:6px;padding:5px;background:#aaa}
+  :is(.psearch,.srch) input{padding:0;border:1px solid #555}
+  #notice-tools{align-items:center;flex-wrap:wrap;gap:12px}
+  [data-notice-officer-filter]{width:250px}
+  [data-notice-officer-filter] .rounded-md{padding:8px 12px;height:44px}
+  .text-cat-cyan{color:var(--color-cat-cyan,#76d7ff)}
+  [data-changelog-unit]{color:#869ab4}
   .notice{color:#ffe39a}.text-red-300{color:#ffc2c2}.text-panel-muted{color:#3a3a3a}
   #generators-link{height:52px;display:flex;align-items:center}
   #latest-notice span,#latest-notice time{color:#121c31;opacity:.55}
@@ -277,14 +420,53 @@ function lspdFixture(pathname) {
   <a id="hotline-link" href="/panel/hotline">Hotline</a>
   <a id="manual-link" href="/panel/manuals/department_manual">Manual</a>
   <a id="case-link" href="/panel/casefiles/local/detail">Case file</a>
+  <a id="case-desk-link" href="/panel/casefiles/traffic_division">Case desk</a>
+  <a id="ccr-record-link" href="/panel/records/ccr/local">CCR record</a>
+  <a id="intelligence-submissions-link" href="/panel/intelligence/mine">Intelligence submissions</a>
+  <a id="record-category-link" href="/panel/records/browse/traffic-division">Records category</a>
+  <a id="ccr-draft-link" href="/panel/records/crime_complaint_report_officer/new">CCR draft</a>
+  <a id="training-link" href="/panel/training/files/local">Training</a>
+  <a id="contributions-link" href="/panel/contributions/mine">My Contributions</a>
+  <a id="register-link" href="/panel/casefiles/groups">Group register</a>
+  <a id="notice-link" href="/panel/notice-board">Notice Board</a>
+  <a id="changelog-link" href="/panel/changelogs/local">Changelog</a>
   <a id="return-to-mdc" href="https://mdc.gta.world/" target="_blank">MDC <svg class="lucide-external-link"></svg></a>
-  <div id="fixture-account-group"><button id="account" aria-label="Account: Fixture user" aria-haspopup="menu"><img src='${seal}' alt=""></button>
+  <div id="fixture-account-group"><button id="account" aria-label="Account: Fixture user" aria-haspopup="menu"><span><img src='${seal}' data-account-portrait alt=""></span></button>
   <div role="menu" id="fixture-account-menu" class="absolute left-[52px]" hidden>Profile menu</div></div>
   <form action="/panel/discussions/search"><input id="forum-search" name="q" type="search"><button id="submit-search" class="rounded-md">Search</button></form></div>
-  <nav class="sidebar-drawer" id="sidebar-panel"><label id="board-filter-frame"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor"/><path d="m10 10 4 4" stroke="currentColor"/></svg><input type="search" id="board-filter" placeholder="Find a board" aria-label="Find a board"><kbd>/</kbd></label><div id="board-filter-result">General Discussion</div><a id="latest-notice" aria-current="page"><span><time>Today</time>Latest notice</span></a></nav></aside>
+  <nav class="sidebar-drawer" id="sidebar-panel"><label id="board-filter-frame"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor"/><path d="m10 10 4 4" stroke="currentColor"/></svg><input type="search" id="board-filter" placeholder="Find a board" aria-label="Find a board"><kbd>/</kbd></label><div id="board-filter-result">General Discussion</div><a id="latest-notice" aria-current="page"><span><time>Today</time>Latest notice</span></a>
+  ${pathname.startsWith('/panel/records/') ? '<ul><li data-records-category-row><a data-records-category aria-current="page" href="#category">Records category</a><button>Pin</button></li><li data-records-category-row><a data-records-category href="#other-category">Other category</a><button>Pin</button></li></ul>' : ''}</nav></aside>
   <div id="portal-content"><main class="panel-enter">${pages[pathname] || ''}</main></div></div><button id="portal-feedback" aria-label="Send feedback" title="Send feedback — drag to move">Feedback</button></div>
   <dialog id="topic-preview"><header>Topic preview</header><form method="dialog"><button class="rounded-md">Close</button></form></dialog>
+  ${pathname === casePath ? caseDrawer : ''}
+  ${pathname === '/panel/discussions/topics/local' ? '<div role="dialog" aria-modal="true" data-history-dialog hidden><div class="glass-focus"><div><h2>Post #1 — edit history</h2><button aria-label="Close">×</button></div><section data-content-history>Revision history <p style="height:200vh">Long revision</p></section></div></div>' : ''}
   <script>
+    const nativeSort = document.querySelector('[data-register-sort], [data-desk-sort]');
+    if (nativeSort) {
+      document.getElementById('app').__vue_app__ = { config: { globalProperties: { $inertia: {
+        visit(path, options) {
+          history.replaceState({}, '', path);
+          const sort = new URL(path, location.origin).searchParams.get('sort');
+          const labels = nativeSort.hasAttribute('data-desk-sort')
+            ? { oldest: 'Oldest opened', activity: 'Recent activity', quiet: 'Quietest first' }
+            : { name: 'Name A–Z' };
+          nativeSort.textContent = labels[sort] || (nativeSort.hasAttribute('data-desk-sort') ? 'Newest opened' : 'Last updated');
+          options.onFinish();
+        }
+      } } } };
+    }
+    document.querySelector('[data-desk-unit-picker]')?.addEventListener('click', event => {
+      const picker = event.currentTarget;
+      picker.setAttribute('aria-expanded', String(picker.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.querySelector('[data-desk-open-case-toggle]')?.addEventListener('click', event => {
+      const panel = document.querySelector('[data-desk-open-case]');
+      panel.hidden = !panel.hidden;
+      event.currentTarget.setAttribute('aria-expanded', String(!panel.hidden));
+    });
+    document.querySelector('[data-notice-officer-filter] button')?.addEventListener('click',event=>{
+      event.currentTarget.parentElement.outerHTML='<div class="relative"><input style="height:36px;width:100%" aria-label="Filter by the officer a notice concerns"></div>';
+    });
     document.getElementById('charge-row')?.addEventListener('click',()=>document.getElementById('charge-preview').textContent='Fixture charge');
     document.getElementById('generator-preview-toggle')?.addEventListener('click',event=>{
       const button=event.currentTarget;
@@ -332,6 +514,14 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
   assert.equal(await style('#latest-notice time', 'color'), await style('#latest-notice', 'color'), 'selected notices keep readable nested text')
   assert.equal(await style('#latest-notice span', 'opacity'), '1')
   assert.equal(await style('#faction-logo', 'transitionProperty'), 'none')
+  assert.equal(await style('#account img', 'objectFit'), 'cover')
+  const portraitFits = () => read(`(() => {
+    const crop = document.querySelector('[data-account-portrait]').parentElement.getBoundingClientRect()
+    const account = document.getElementById('account').getBoundingClientRect()
+    return Math.abs(account.width - account.height) < 1 && Math.abs(crop.width - crop.height) < 1 &&
+      Math.abs(crop.width - account.width + 2) < 1
+  })()`)
+  assert.ok(await portraitFits(), 'portrait fills the circular border')
   const railOnRight = () => read(`document.querySelector('#portal-rail').getBoundingClientRect().left > document.querySelector('main').getBoundingClientRect().left`)
   const drawerBeforeIcons = () => read(`document.querySelector('#sidebar-panel').getBoundingClientRect().left < document.querySelector('#fixture-icon-rail').getBoundingClientRect().left`)
   const selectOption = (key, value) => shell(`(() => {const select=dialogBody.querySelector('[data-portal-opt="${key}"]'); select.value='${value}';select.dispatchEvent(new Event('change'));return localStorage.getItem('mdc.${key}')})()`)
@@ -349,6 +539,7 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
   })()`), 'the account menu opens inward on the right edge')
   assert.equal(await compactOption(), '1')
   await until(async () => Number.parseFloat(await style('#generators-link', 'height')) < normalRailHeight, 'compact layout makes rail items shorter')
+  assert.ok(await portraitFits(), 'compact navigation keeps the portrait and its frame circular')
   assert.equal(await selectOption('portalStart', 'generators'), 'generators')
   assert.equal(await shell(`portalStartAddress()`), 'https://lspd.gta.world/panel/generators')
   assert.equal(new URL(g.getURL()).pathname, index, 'appearance settings keep the current Portal page open')
@@ -373,6 +564,9 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
   })()`)
   assert.ok(bounds.every((overflow) => overflow <= 1), 'Boards header and notice stay within a narrow content panel: ' + bounds.join(', '))
   assert.equal(await style('#boards-header', 'marginBottom'), '12px', 'Boards strip separates the header from the notice')
+  assert.equal(await style('[data-new-topic]', 'height'), await style('#board-header-actions [role="search"]', 'height'), 'New topic and board search align')
+  assert.equal(await style('[data-board-tile]', 'borderRadius'), '2px')
+  assert.equal(await style('[data-access-badge]', 'borderRadius'), '2px')
 
   const mdcState = await shell(`({page:activePageId,count:pages.length,url:wv.getURL()})`)
   await read(`document.getElementById('return-to-mdc').click()`)
@@ -390,12 +584,36 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
 
   await read(`document.getElementById('board').click()`)
   await ready(board)
+  for (const [badge, color] of [['[data-kind="ic"]', 'rgb(33, 103, 64)'], ['[data-kind="ooc"]', 'rgb(103, 68, 152)'], ['[data-new-count]', 'rgb(20, 92, 119)']]) {
+    assert.equal(await style(badge, 'borderRadius'), '2px', badge)
+    assert.equal(await style(badge, 'color'), color, badge)
+  }
+  const boardSort = 'select[aria-label="Sort topics"]'
+  const boardSortFrame = 'label:has(> ' + boardSort + ')'
+  assert.equal(await style(boardSort, 'borderTopWidth'), '0px')
+  assert.equal(await style(boardSort, 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+  assert.equal(await style(boardSortFrame, 'height'), await style('main form[role="search"]', 'height'))
+  await read(`document.querySelector(${JSON.stringify(boardSort)}).focus()`)
+  assert.notEqual(await style(boardSortFrame, 'boxShadow'), 'none', 'sort focus is visible on its outer frame')
   assert.equal(await style('#topic-list', 'boxShadow'), 'none', 'old topic list ring removed')
   assert.equal(await style('#compose', 'borderRadius'), '2px', 'New topic anchor gets MDC button shape')
   await read(`document.getElementById('topic').click()`)
   await ready(topic)
   assert.equal(await shell(`shareableLspdAddress()`), 'https://lspd.gta.world' + topic + '#p2')
   assert.equal(await style('#p2', 'borderRadius'), '2px', 'topic posts use the same card frame')
+  await read(`document.querySelector('[data-history-dialog]').hidden = false`)
+  assert.equal(await style('[data-history-dialog]', 'backgroundColor'), 'rgba(0, 0, 0, 0.4)')
+  assert.equal(await style('[data-history-dialog] > .glass-focus', 'backgroundColor'), 'rgb(255, 255, 255)')
+  assert.equal(await style('[data-history-dialog] > .glass-focus', 'borderRadius'), '2px')
+  assert.equal(await style('[data-content-history]', 'overflowY'), 'auto')
+  assert.ok(await read(`(() => {
+    const header = document.querySelector('[data-history-dialog] h2')
+    const before = header.getBoundingClientRect().top
+    const revisions = document.querySelector('[data-content-history]')
+    revisions.scrollTop = 300
+    return revisions.scrollTop === 300 && header.getBoundingClientRect().top === before
+  })()`), 'the close control stays above the scrolling history')
+  await read(`document.querySelector('[data-history-dialog]').hidden = true`)
   assert.ok(await read(`(() => {const image=document.querySelector('#discussion-seal');const seal=image.getBoundingClientRect();const frame=image.parentElement.getBoundingClientRect();return seal.height>0 && seal.top>=frame.top+5 && seal.bottom<=frame.bottom-5})()`), 'the topic empty-state seal fits with space above and below')
   await until(() => read(`document.getElementById('archived-notice').hasAttribute('data-mdt-portal-surface')`), 'native archive surface detected')
   assert.equal(await style('#archived-notice', 'borderRadius'), '2px')
@@ -431,11 +649,15 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
   assert.equal(await style('#sign-in-card', 'borderRadius'), '2px', 'GTA World sign-in uses the MDC card style')
   await read(`document.getElementById('dashboard-link').click()`)
   await ready('/panel/dashboard')
+  assert.notEqual(await read(`getComputedStyle(document.documentElement).getPropertyValue('--color-gold-200').trim()`), '#ffe39a', 'group-hover ink follows the skin')
   await until(async () => await style('#dashboard-card', 'backgroundImage') === 'none', 'dashboard gradients replaced')
   assert.equal(await style('#dashboard-divider', 'backgroundColor'), 'rgb(0, 0, 0)', 'PatrolOne Home divider is black')
   assert.equal(await style('#dashboard-divider', 'backgroundImage'), 'none')
   assert.equal(await style('#case-open', 'borderRadius'), '2px')
   assert.equal(await style('#case-open', 'color'), 'rgb(33, 103, 64)', 'Home case status uses readable success ink')
+  assert.equal(await style('#desk-rank', 'borderRadius'), '2px')
+  assert.notEqual(await style('#desk-rank', 'color'), 'rgb(61, 158, 255)', 'rank badge overrides the low-contrast native inline color')
+  assert.equal(await style('[data-my-contributions-card]', 'borderRadius'), '2px')
   assert.equal(await style('#dashboard-waiting', 'borderRadius'), '2px', 'dashboard cards share MDC framing')
   assert.equal(await style('#dashboard-modes .stock-pill', 'borderRadius'), '2px', 'Desk uses the same shape as its neighboring switches')
   assert.equal(await style('#dashboard-recent', 'whiteSpace'), 'normal', 'dashboard heading is allowed to wrap')
@@ -521,7 +743,7 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
     return seal.top >= frame.top && seal.bottom <= frame.bottom && seal.left >= frame.left && seal.right <= frame.right
   })()`)
   assert.ok(sealGeometry, 'decorative seal is fully inside its visible area')
-  assert.equal(await style('#account img', 'borderRadius'), '50%', 'account portrait remains round')
+  assert.equal(await style('#account span:has(> img)', 'borderRadius'), '50%', 'the crop frame keeps the account portrait round')
   assert.equal(await style('#account', 'appearance'), 'none', 'account control has no native square backing')
   assert.equal(await style('#account', 'width'), '38px', 'account trigger has consistent dimensions')
   assert.equal(await style('#mailboxes', 'borderRadius'), '2px', 'mailbox action uses MDC button shape')
@@ -540,7 +762,8 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
       const style = getComputedStyle(document.body)
       const sample = document.createElement('div'); document.body.append(sample)
       const color = (name) => { sample.style.color = style.getPropertyValue('--'+name); return getComputedStyle(sample).color }
-      const colors = {panel:color('panel'),field:color('field'),ink:color('text'),primary:view.theme==='p1'?'rgb(36, 79, 120)':color('sel')}; sample.remove();return colors
+      const portalPrimary = {p1:'rgb(36, 79, 120)', aero:'rgb(40, 109, 172)'}
+      const colors = {panel:color('panel'),field:color('field'),ink:color('text'),primary:portalPrimary[view.theme] ?? color('sel')}; sample.remove();return colors
     })()`)
     await until(async () => await skin() === theme && await style('body', 'backgroundColor') === expected.panel, theme + ': page matches MDC')
     for (const field of ['#topic-title', '#topic-type', '#topic-editor', '#topic-preview']) {
@@ -629,11 +852,273 @@ async function verifyLspd({shell,until,guest,webContents,output}) {
   assert.equal(await style('.pb', 'borderRadius'), '2px 2px 0px 0px')
   assert.equal(await style('.pw', 'borderRadius'), '0px 0px 2px 2px')
   assert.equal(await style('#case-authored-card', 'borderRadius'), '9px')
+  for (const control of ['.pkrow', '.pkbtn', '[data-v2-exhibit]', '[data-dossier-detail]', '[data-test="review-pending"]', '[data-test="review-withdraw-request"]', '[data-v2-log]']) {
+    assert.equal(await style(control, 'borderRadius'), '2px', control)
+  }
+  const verifySearch = async (frame, input) => {
+    assert.equal(await style(frame, 'borderRadius'), '2px', frame)
+    assert.ok(Number.parseFloat(await style(frame, 'borderTopWidth')) > 0, frame)
+    assert.equal(await style(input, 'borderTopWidth'), '0px', input)
+    assert.equal(await style(input, 'backgroundColor'), 'rgba(0, 0, 0, 0)', input)
+    await read(`document.querySelector(${JSON.stringify(input)}).focus()`)
+    assert.notEqual(await style(frame, 'boxShadow'), 'none', 'keyboard focus is visible on the search frame')
+  }
+  await verifySearch('.psearch', '[data-v2-register-search]')
+  for (const control of ['.sel', '.pchips', '.pchip', '.prl', '.plinks .lk', '[data-v2-record]', '[data-v2-drawer-done]', '[data-v2-register-list]', '.pkcd', '.pkthr2', '.pkhl']) {
+    assert.equal(await style(control, 'borderRadius'), '2px', control)
+  }
+  assert.notEqual(await style('[data-v2-record]', 'background'), await style('.plinks .lk', 'background'), 'primary and secondary case actions are distinct')
+  assert.notEqual(await style('.pchip[aria-pressed="true"]', 'background'), await style('.pchip[aria-pressed="false"]', 'background'), 'selected role remains distinct')
+  await shell(`setTheme('p1')`)
+  await until(async () => await skin() === 'p1', 'PatrolOne case desk controls')
+  await read(`document.getElementById('case-desk-link').click()`)
+  await ready('/panel/casefiles/traffic_division')
+  await until(() => read(`!!document.querySelector('select[aria-label="Sort cases"]')`), 'case sort dropdown')
+  for (const selector of ['[data-desk-table]', '[data-desk-footer]']) assert.equal(await style(selector, 'borderRadius'), '0px', selector)
+  assert.equal(await style('[data-desk-sort]', 'display'), 'none')
+  assert.equal(await style('[data-desk-flag]', 'borderRadius'), '2px')
+  await read(`(() => {
+    history.replaceState({}, '', '?status=closed&page=2');
+    const sort = document.querySelector('select[aria-label="Sort cases"]');
+    sort.value = 'Quietest first';
+    sort.dispatchEvent(new Event('change'));
+  })()`)
+  await until(() => read(`location.search.includes('sort=quiet') && !document.querySelector('select[aria-label="Sort cases"]').disabled`), 'case sort selects quietest directly')
+  assert.equal(await read(`location.search`), '?status=closed&sort=quiet', 'case sort keeps filters and resets pagination')
+  assert.equal(await style('[data-desk-open-case-toggle]', 'color'), await style('body', 'color'))
+  assert.match(await style('[data-desk-open-case-toggle]', 'backgroundImage'), /linear-gradient/)
+  for (const control of ['[data-desk-unit-picker]', '[data-desk-sort]', '[data-desk-only-mine]']) {
+    assert.equal(await style(control, 'appearance'), 'none', control)
+    assert.equal(await style(control, 'backgroundImage'), await style('[data-desk-open-case-toggle]', 'backgroundImage'), control)
+  }
+  await read(`document.querySelector('[data-desk-unit-picker]').click()`)
+  assert.equal(await style('[data-desk-unit-picker]', 'backgroundImage'), 'none', 'expanded filter uses the selected fill')
+  assert.equal(await style('[data-desk-unit-picker]', 'color'), await style('body', 'color'))
+  await read(`document.querySelector('[data-desk-open-case-toggle]').click()`)
+  assert.equal(await read(`document.querySelector('[data-desk-open-case]').hidden`), false)
+  for (const control of ['[data-desk-open-case-toggle]', '[data-desk-unit-picker]', '[data-desk-sort]', '[data-desk-only-mine]', '[data-open-case-unit]', '[data-open-case-title]', '[data-open-case-submit]', '.phd .iconb', '.pft button:not([data-open-case-submit])']) {
+    assert.equal(await style(control, 'borderRadius'), '2px', control)
+  }
+  assert.equal(await style('[data-desk-open-case]', 'borderRadius'), '0px')
+  assert.ok(Number.parseFloat(await style('[data-open-case-unit]', 'borderTopWidth')) > 0, 'owning unit has a visible border')
+  assert.equal(await read(`document.querySelector('[data-open-case-submit]').disabled`), true)
+  await read(`document.getElementById('ccr-record-link').click()`)
+  await ready('/panel/records/ccr/local')
+  for (const control of ['[data-ccr-summary]', '[data-ccr-report-form]', '.fgrid', '[data-ccr-copy]', '[data-ccr-lane]']) {
+    assert.equal(await style(control, 'borderRadius'), '2px', control)
+  }
+  assert.equal(await style('[data-ccr-lane]', 'color'), 'rgb(20, 92, 119)')
+  await read(`document.getElementById('record-category-link').click()`)
+  await ready('/panel/records/browse/traffic-division')
+  assert.equal(await style('[data-record-new]', 'color'), 'rgb(255, 255, 255)')
+  assert.equal(await style('[data-record-open]', 'borderRadius'), '2px')
+  assert.equal(await style('[data-category-description]', 'borderBottomColor'), await style('[data-category-list]', 'borderTopColor'))
+  assert.equal(await style('.crumb a', 'color'), 'rgb(34, 79, 120)')
+  assert.equal(await style('[data-records-category-row]', 'borderRadius'), '0px')
+  for (const selector of ['[data-category-list]', '[data-category-foot]', '[data-records-category-row]:last-child', '[data-records-category]:not([aria-current])']) {
+    assert.equal(await style(selector, 'borderRadius'), '0px', selector)
+  }
+  assert.equal(await style('[data-records-category][aria-current="page"]', 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+  await read(`document.getElementById('ccr-draft-link').click()`)
+  await ready('/panel/records/crime_complaint_report_officer/new')
+  const entryButtons = await read(`[...document.querySelectorAll('[data-several-entry] button')].map(button => {
+    const {left, right, width, height} = button.getBoundingClientRect()
+    return {left, right, width, height}
+  })`)
+  assert.equal(entryButtons.length, 3)
+  for (const [index, button] of entryButtons.entries()) {
+    assert.ok(Math.abs(button.width - 30) < 1 && Math.abs(button.height - 30) < 1)
+    if (index) assert.ok(Math.abs(button.left - entryButtons[index - 1].right - 4) < 1)
+  }
+  assert.equal(await style('[aria-label="Remove entry"]', 'color'), 'rgb(157, 37, 41)')
+  await read(`document.getElementById('intelligence-submissions-link').click()`)
+  await ready('/panel/intelligence/mine')
+  assert.equal(await style('[data-intel-submit]', 'borderRadius'), '2px')
+  assert.equal(await style('[data-intel-submit-against]', 'color'), await style('body', 'color'))
+  assert.equal(await style('.xpri.medium', 'color'), 'rgb(118, 80, 27)')
+  assert.equal(await style('[data-intel-asking-count]', 'borderRadius'), '2px')
+  await read(`document.querySelector('[data-intel-submit]').click()`)
+  await ready('/panel/intelligence/new')
+  assert.equal(await style('[data-intel-submit-go]', 'borderRadius'), '2px')
+  await read(`document.getElementById('boards-link').click()`)
+  await ready(index)
+  await read(`document.getElementById('board').click()`)
+  await ready(board)
+  await read(`location.assign('/panel/discussions/topics/local#p2');void 0`)
+  await ready(topic)
+  assert.equal(await style('[data-post] [data-quote]', 'borderRadius'), '2px')
+  assert.equal(await style('[data-post]', 'borderTopColor'), 'rgb(34, 79, 120)')
+  for (const control of ['[data-post] [data-quote]', '[data-post] footer > button:last-child']) {
+    assert.equal(await style(control, 'appearance'), 'none', control)
+    assert.equal(await style(control, 'color'), await style('body', 'color'), control)
+    assert.match(await style(control, 'backgroundImage'), /linear-gradient/, control)
+  }
+  await read(`document.getElementById('register-link').click()`)
+  await ready('/panel/casefiles/groups')
+  await shell(`setTheme('p1')`)
+  await until(async () => await skin() === 'p1', 'PatrolOne register controls')
+  await verifySearch('.srch', '[data-register-search]')
+  await until(() => read(`!!document.querySelector('select[aria-label="Sort register"]')`), 'register sort dropdown')
+  assert.equal(await read(`document.querySelector('select[aria-label="Sort register"]').options.length`), 2)
+  await read(`(() => {
+    const sort = document.querySelector('select[aria-label="Sort register"]');
+    sort.value = 'Name A–Z';
+    sort.dispatchEvent(new Event('change'));
+  })()`)
+  await until(() => read(`location.search === '?sort=name' && !document.querySelector('select[aria-label="Sort register"]').disabled`), 'register sort applies the selected option')
+  for (const control of ['[data-register-table]', '[data-group-status-tabs]', '[data-group-status-tabs] button', '.sel', '[data-register-row-menu]', '.th', '[data-rank-chip]']) {
+    assert.equal(await style(control, 'borderRadius'), '2px', control)
+  }
+  assert.notEqual(await style('[data-group-status-tabs] button.on', 'background'), await style('[data-group-status-tabs] button:not(.on)', 'background'), 'selected register tab remains distinct')
+  const registerMenus = ['.udrop', '.dropmenu', '.ulist button', '.dropmenu button']
+  for (const control of registerMenus) assert.equal(await style(control, 'borderRadius'), '2px', control)
+  assert.equal(await style('.udrop', 'backgroundColor'), 'rgb(255, 255, 255)')
+  assert.equal(await style('.udrop .ulist', 'borderTopWidth'), '0px', 'dropdown has one frame')
+  const menuColor = await style('.ulist button.on', 'backgroundColor')
+  assert.equal(await style('.sel[aria-expanded="true"]', 'backgroundColor'), menuColor)
+  assert.notEqual(await style('select[data-mdt-portal-sort]', 'backgroundColor'), menuColor, 'closed controls differ from open ones')
+  g.debugger.attach('1.3')
+  try {
+    await g.debugger.sendCommand('DOM.enable')
+    await g.debugger.sendCommand('CSS.enable')
+    const {root} = await g.debugger.sendCommand('DOM.getDocument')
+    const controls = ['.tabs2 button:not(.on)', 'select[data-mdt-portal-sort]', '.ulist button:not(.on)', '.dropmenu button', 'tr:has(> td.none)']
+    for (const selector of controls) {
+      const {nodeId} = await g.debugger.sendCommand('DOM.querySelector', {nodeId: root.nodeId, selector})
+      await g.debugger.sendCommand('CSS.forcePseudoState', {nodeId, forcedPseudoClasses: ['hover']})
+      assert.equal(await style(selector, 'color'), await style('body', 'color'), selector + ' keeps readable hover text')
+      assert.equal(await style(selector, 'backgroundImage'), 'none', selector + ' uses a solid hover fill')
+      assert.equal(await style(selector, 'backgroundColor'), selector.startsWith('tr') ? 'rgb(255, 255, 255)' : 'color(srgb 0.913333 0.93098 0.947059)', selector)
+      await g.debugger.sendCommand('CSS.forcePseudoState', {nodeId, forcedPseudoClasses: []})
+    }
+  } finally {
+    g.debugger.detach()
+  }
+  await read(`document.getElementById('training-link').click()`)
+  await ready('/panel/training/files/local')
+  for (const control of ['[data-file-view-switch]', '[data-template-intro]', '[data-criteria-columns]', '[data-criterion-exam-row]']) {
+    assert.equal(await style(control, 'borderRadius'), '2px')
+  }
+  await read(`document.getElementById('contributions-link').click()`)
+  await ready('/panel/contributions/mine')
+  for (const control of ['.ctb .seg', '.ctb .card', '.ctb .pill']) assert.equal(await style(control, 'borderRadius'), '2px')
+  const chartSizes = await read(`Array.from(document.querySelectorAll('.ctb .on-desktop .cols > .card'), card => {
+    const {width, height, top} = card.getBoundingClientRect()
+    return [width, height, top]
+  })`)
+  assert.equal(chartSizes.length, 2)
+  assert.deepEqual(chartSizes[0], chartSizes[1], 'Contributions charts match in width, height and top alignment')
+  await read(`document.getElementById('notice-link').click()`)
+  await ready('/panel/notice-board')
+  const noticeSize = (selector) => read(`(() => {
+    const box=document.querySelector('${selector}').getBoundingClientRect()
+    return [box.width, box.height, box.top]
+  })()`)
+  const noticeSearchSize = await noticeSize('#notice-search')
+  assert.deepEqual(await noticeSize('[data-notice-officer-filter] .rounded-md'), noticeSearchSize, 'selected officer and search match in size and alignment')
+  assert.equal(await style('[data-notice-card]', 'borderRadius'), '2px')
+  assert.equal(await style('#notice-kind', 'borderRadius'), '2px')
+  await read(`document.querySelector('[data-notice-officer-filter] button').click()`)
+  assert.deepEqual(await noticeSize('[data-notice-officer-filter] input'), noticeSearchSize, 'clearing the officer keeps the field aligned')
+  await read(`document.getElementById('changelog-link').click()`)
+  await ready('/panel/changelogs/local')
+  for (const [badge, ink] of [['[data-changelog-unit]', 'rgb(20, 92, 119)'], ['[data-entry-new]', 'rgb(118, 80, 27)'], ['[data-entry-voice]', 'rgb(103, 68, 152)']]) {
+    assert.equal(await style(badge, 'borderRadius'), '2px', badge)
+    assert.equal(await style(badge, 'color'), ink, badge)
+  }
+  assert.equal(await style('[data-entry-new]', 'height'), await style('[data-entry-voice]', 'height'))
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/contributions/local/file')`)
+  await ready('/panel/contributions/local/file')
+  await until(() => read(`!!document.querySelector('[data-mdt-contribution-picker]')`), 'Contributions picker is installed')
+  const picker = '[data-mdt-contribution-picker]'
+  const stepper = '[data-mdt-points-stepper]'
+  assert.ok(Number.parseFloat(await style(picker, 'borderTopWidth')) > 0)
+  assert.ok(Number.parseFloat(await style('[data-entry-points]', 'borderTopWidth')) > 0)
+  assert.ok(await read(`(() => {
+    const trigger = document.querySelector('${picker}')
+    trigger.click()
+    const menu = document.querySelector('[data-mdt-contribution-options]:popover-open')
+    const triggerRect = trigger.getBoundingClientRect()
+    const menuRect = menu?.getBoundingClientRect()
+    return menuRect && Math.abs(menuRect.left - triggerRect.left) < 1 && Math.abs(menuRect.width - triggerRect.width) < 1
+  })()`), 'option list shares the field alignment')
+  await read(`document.querySelectorAll('[data-mdt-contribution-options] button')[1].click()`)
+  assert.equal(await read(`document.querySelector('[data-entry-option]').value`), 'exercise')
+  assert.equal(await read(`document.querySelector('[data-entry-points]').value`), '3')
+  await read(`document.querySelector('${stepper} button').click()`)
+  assert.equal(await read(`document.querySelector('[data-entry-points]').value`), '4')
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/records/community')`)
+  await ready('/panel/records/community')
+  assert.equal(await style('[data-records-list-foot]', 'borderRadius'), '0px')
+  assert.equal(await style('.ref .whol', 'flexDirection'), 'column')
+  assert.equal(await style('.ref .age', 'whiteSpace'), 'normal')
+  assert.equal(await style('.ref .st', 'color'), 'rgb(33, 103, 64)')
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/training/courses')`)
+  await ready('/panel/training/courses')
+  const courseSwitch = 'main [role="switch"]'
+  assert.equal(await style(courseSwitch, 'borderRadius'), '10px')
+  await read(`document.querySelector('${courseSwitch}').click()`)
+  assert.equal(await read(`getComputedStyle(document.querySelector('${courseSwitch}'), '::after').insetInlineStart`), '18px')
+  assert.equal(await style('[data-course-gives]', 'color'), 'rgb(20, 92, 119)')
+  assert.equal(await style('[data-course-status]', 'borderRadius'), '2px')
+  await read(`document.querySelector('[data-course-card]').click()`)
+  const start = '[data-course-enrolment] button'
+  assert.equal(await style(start, 'color'), 'rgb(255, 255, 255)')
+  assert.equal(await style(start, 'backgroundColor'), 'rgb(36, 79, 120)')
+  assert.equal(await style(start, 'borderRadius'), '2px')
+  assert.equal(await style(start, 'appearance'), 'none', 'use the Portal color in place of the native Windows button face')
+  assert.equal(await style('[data-course-intro] summary', 'paddingInlineStart'), '10px')
+  await read(`document.querySelector('${start}').disabled=true`)
+  assert.equal(await style(start, 'opacity'), '1')
+  assert.equal(await style(start + ' .ui-button__label', 'color'), 'rgb(69, 68, 63)')
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/vacancies')`)
+  await ready('/panel/vacancies')
+  assert.equal(await style('[data-kind="primary"]', 'color'), 'rgb(20, 92, 119)')
+  assert.equal(await style('[data-kind="secondary"]', 'borderRadius'), '2px')
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/users')`)
+  await ready('/panel/users')
+  assert.equal(await style('[data-staff-status] > span', 'color'), 'rgb(33, 103, 64)')
+  assert.equal(await style('[data-staff-status] > span', 'borderRadius'), '2px')
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/leave')`)
+  await ready('/panel/leave')
+  const calendar = '[data-date-trigger]'
+  assert.equal(await style(calendar, 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+  await read(`document.querySelector('${calendar}').click()`)
+  assert.equal(await style(calendar, 'backgroundImage'), 'none')
+  assert.equal(await style(calendar, 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+  const calendarFallback = '[aria-label="Choose date from calendar"]'
+  assert.equal(await style(calendarFallback, 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+  g.debugger.attach('1.3')
+  try {
+    await g.debugger.sendCommand('DOM.enable')
+    await g.debugger.sendCommand('CSS.enable')
+    const {root} = await g.debugger.sendCommand('DOM.getDocument')
+    const {nodeId} = await g.debugger.sendCommand('DOM.querySelector', {nodeId: root.nodeId, selector: calendarFallback})
+    await g.debugger.sendCommand('CSS.forcePseudoState', {nodeId, forcedPseudoClasses: ['hover', 'focus-visible']})
+    assert.equal(await style(calendarFallback, 'backgroundColor'), 'rgba(0, 0, 0, 0)')
+    assert.equal(await style(calendarFallback, 'outlineStyle'), 'solid')
+  } finally {
+    g.debugger.detach()
+  }
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/dashboard/console')`)
+  await ready('/panel/dashboard/console')
+  assert.ok(await read(`[...document.querySelectorAll('[data-quick-group]')].every(group => {
+    const tile = group.querySelector('li')
+    const groupBox = group.getBoundingClientRect()
+    const tileBox = tile.getBoundingClientRect()
+    const bookmark = tile.querySelector('[data-form-bookmark]').getBoundingClientRect()
+    return tileBox.left - groupBox.left >= 16 && tileBox.right - bookmark.right >= 7
+  })`), 'both Quick Access sections have space around tiles and bookmark buttons')
+  await shell(`showTab('lspd', LSPD_ORIGIN + '/panel/personnel-record')`)
+  await ready('/panel/personnel-record')
+  assert.equal(await style('main header .text-state-success', 'color'), 'rgb(33, 103, 64)')
+  assert.equal(await style('main header .text-state-success', 'borderRadius'), '2px')
+  assert.equal(await style('main header .text-state-success', 'height'), await style('main header button', 'height'))
   await shell(`setTheme('p1')`)
   await shell(`showTab('mdc')`)
   assert.equal(await shell(`document.body.classList.contains('portal-active')`), false)
   console.log('PASS Portal session, navigation preferences, Paperwork routes, generator preview and charge entry')
-  return 130
+  return 335
 }
 
 module.exports = {workspaceFixture,forumFixture,verifyWorkspace,verifyPenal,lspdFixture,verifyLspd}

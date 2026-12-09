@@ -81,6 +81,36 @@ async function until(fn, label) {
 }
 const shell = (code) => win.webContents.executeJavaScript(code, true)
 async function guest() { return webContents.fromId(await shell('wv.getWebContentsId()')) }
+
+async function verifyUpdateDialog() {
+  const assertStatusFits = async () => {
+    assert.ok(await shell(`(() => {
+      const buttons = [el('upd-go'), el('upd-page')].map(button => button.getBoundingClientRect())
+      const status = el('upd-note')
+      const note = status.getBoundingClientRect()
+      const body = dialogBody.getBoundingClientRect()
+      return buttons.every(button => button.bottom <= note.top && button.right <= body.right) &&
+        note.right <= body.right && status.scrollWidth <= status.clientWidth + 1
+    })()`), 'The status wraps below the update buttons and inside the dialog')
+  }
+
+  for (const theme of ['p1', 'aerolapd']) {
+    await shell(`setTheme('${theme}');lastUpdate=null;showAbout();el('upd-check').click()`)
+    await until(() => shell(`!!el('upd-go')`), 'Update controls rendered')
+    await shell(`dialogEl().style.width='350px';el('upd-go').click()`)
+    await until(() => win.fixtureDownload && shell(`el('upd-go').disabled && el('upd-note').textContent.startsWith('Downloading')`), 'Mock download pending')
+    await assertStatusFits()
+    win.fixtureDownload({ ok: false, error: 'FixtureError'.repeat(18) })
+    win.fixtureDownload = null
+    await until(() => shell(`!el('upd-go').disabled && el('upd-note').textContent.startsWith('Download failed')`), 'Failed download can be retried')
+    await assertStatusFits()
+    await shell(`closeDialog()`)
+  }
+  await shell(`lastUpdate=null;setTheme('p1')`)
+  console.log('PASS About update progress, error wrapping and retry')
+  return 4
+}
+
 async function inspect(label, hidden = true) {
   await until(async () => {
     const g = await guest()
@@ -141,6 +171,11 @@ app.whenReady().then(async () => {
   ipcMain.handle('app:messageBox',(_event,options)=>{win.fixtureMessageBox=options;return win.fixtureMessageBoxResponse??1})
   ipcMain.handle('app:info', () => ({ version: require(path.join(root, 'package.json')).version }))
   ipcMain.handle('app:startupOnce', () => false)
+  ipcMain.handle('app:checkUpdates', () => ({
+    ok: true, newer: true, latest: '99.0.0', notes: 'Fixture release',
+    asset: {name: 'PatrolOne-Mobile-Client-Setup-99.0.0-' + 'x'.repeat(110) + '.exe', url: 'https://fixture.invalid/update.exe', size: 82604939}
+  }))
+  ipcMain.handle('app:installUpdate', () => new Promise((resolve) => { win.fixtureDownload = resolve }))
   app.on('web-contents-created', (_event, contents) => {
     contents.on('console-message', (_ev, level, message) => {
       if (level >= 3 && !/Content Security Policy|ERR_|Failed to load resource/.test(message)) errors.push(message)
@@ -155,7 +190,10 @@ app.whenReady().then(async () => {
   await inspect('first launch')
   await until(() => shell('navItems.length >= 9'), 'navigation discovered')
   if (process.argv.includes('--lspd-only') || process.argv.includes('--laws-only')) {
-    if (process.argv.includes('--lspd-only')) checks += await verifyLspd({shell,until,guest,webContents,output})
+    if (process.argv.includes('--lspd-only')) {
+      checks += await verifyUpdateDialog()
+      checks += await verifyLspd({shell,until,guest,webContents,output})
+    }
     if (process.argv.includes('--laws-only')) checks += await verifyPenal({shell,until,delay,win,output,webContents})
     if (process.argv.includes('--scrollbars-only')) checks += await verifyScrollbars({shell,guest,until,delay,win})
     assert.deepEqual(errors, [], 'renderer/preload errors')
@@ -368,6 +406,7 @@ app.whenReady().then(async () => {
   checks += await verifyPopups({shell,guest,until,delay,win,output})
   checks += await verifyWorkspace({ shell, guest, until, delay, win, output })
   checks += await verifyPenal({shell,until,delay,win,output,webContents})
+  checks += await verifyUpdateDialog()
   checks += await verifyLspd({shell,until,guest,webContents,output})
   checks += await verifyRegressions({shell,guest,until,delay,win,output})
   checks += await verifyMinimized({shell,guest,until,delay,win,output})

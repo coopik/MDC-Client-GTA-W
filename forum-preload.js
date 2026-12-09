@@ -95,12 +95,73 @@ const STOCK_PORTAL_SURFACES = new Set([
 ])
 const PORTAL_SURFACE_SELECTOR = ':is(article, aside, section, form, div:is(.rounded-lg, .rounded-xl, .rounded-2xl, [style*="background"]))'
 const PORTAL_CONTENT = '.prose, .tiptap, [contenteditable], [role="option"]'
-const PORTAL_SEARCH_FRAME = '#app :is(.sidebar-drawer, #sidebar-panel, main) :is(label, div, form):has(> input:is([type="search"], [placeholder*="find" i], [placeholder*="search" i], [placeholder^="reference, title" i])):has(> :is(svg, kbd), > :is(span, div) > svg)'
-const PORTAL_TABS = '#app main :is([role="tablist"], [role="radiogroup"], [role="group"].rounded-full, .rounded-full:has(> button:is([aria-pressed], [role="tab"], [aria-checked]))):not(:where([data-mdt-portal-recent-tabs]))'
+const PORTAL_DIALOG = 'dialog, [role="dialog"], [role="alertdialog"]'
+const PORTAL_CONTROL_AREAS = ':is(#app :is(main, #sidebar-panel, .sidebar-drawer), body:has(#app) :is(' + PORTAL_DIALOG + '))'
+const PORTAL_SEARCH_INPUT = 'input:is([type="search"], [role="searchbox"], [data-register-search], [data-v2-register-search], [aria-label*="search" i], [placeholder*="find" i], [placeholder*="search" i], [placeholder^="reference, title" i])'
+const PORTAL_SEARCH_ICON = 'svg:is(.lucide-search, [data-icon="search"])'
+const PORTAL_SEARCH_FRAME = PORTAL_CONTROL_AREAS + ' :is(label, div, form, span):is(' +
+  ':has(> ' + PORTAL_SEARCH_INPUT + '):has(> :is(svg, kbd), > :is(span, div) > svg),' +
+  ':has(> input:is([type="text"], :not([type]))):has(> ' + PORTAL_SEARCH_ICON + ', > :is(span, div) > ' + PORTAL_SEARCH_ICON + ')' +
+  '):not(:where(.prose, .prose *, .tiptap, .tiptap *, [contenteditable], [contenteditable] *))'
+const PORTAL_CASE_DRAWER = 'body:has(#app) .casefile-v2 [data-v2-drawer]'
+const PORTAL_CASE_FRONT = '#app main .casefile-v2 [data-v2-front]'
+const PORTAL_CASE_REVIEW = '#app main .casefile-v2 .casefile-review'
+const PORTAL_CASE_FORM = '#app main [data-desk-open-case]'
+const PORTAL_CASE_DESK_CONTROLS = '#app main [data-desk] :is(:where([data-desk-filters]) button:is(.sel, .chipt), button:is([data-desk-sort], [data-desk-open-case-toggle]))'
+const PORTAL_CCR_REPORT = '#app main :is([data-ccr-report-header], [data-ccr-report-scroll])'
+const PORTAL_POST = '#app main article[data-post]'
+const PORTAL_RECORDS = ':scope[data-mdt-portal-section="records"] #app'
+const PORTAL_RECORD_ACTIONS = PORTAL_RECORDS + ' main :is(button, a):is(.btn, .iconb):not(:where(.prose *, .tiptap *, [contenteditable] *, .danger))'
+const PORTAL_RECORD_ENTRY_ACTIONS = '#app main [data-several-entry] > div:has(> button[aria-label="Move entry up"])'
+const PORTAL_DATE_BUTTON = 'button:is([data-date-trigger], input[role="combobox"][aria-haspopup="dialog"] + button[aria-label="Choose date from calendar"][aria-haspopup="dialog"])'
+const PORTAL_DATE_TRIGGER = 'body:has(#app) ' + PORTAL_DATE_BUTTON
+const PORTAL_SWITCH = '#app button[role="switch"]:is(:has(> span.rounded-full[aria-hidden]), [data-ccr-hide-blank])'
+const PORTAL_COMMUNITY_REFERENCE = '#app main [data-records-list-table] .ref .whol'
+const PORTAL_CONSOLE = '#app main [data-view-root="console"]'
+const PORTAL_CONSOLE_RANK = PORTAL_CONSOLE + ' header div:has(> h1) > span:has(> span.rounded-full)'
+const PORTAL_CONSOLE_GROUP = PORTAL_CONSOLE + ' [data-quick-group]'
+const PORTAL_CONSOLE_TILE = PORTAL_CONSOLE_GROUP + ' li:has(> [data-quick-tile])'
+const PORTAL_COURSE_PANEL = 'body:has(#app) [data-course-panel]'
+const PORTAL_PERSONNEL_RECORD_STATUS = ':scope[data-mdt-portal-section="personnel-record"] #app main header span[class*="ring-state-"][class*="text-state-"]'
+const PORTAL_PERSONNEL_BADGE = ':is(#app main [data-course-card] :is([data-pill], [data-course-status]), #app main [data-assignment-badge], #app main [data-staff-status] > span.inline-flex, ' + PORTAL_PERSONNEL_RECORD_STATUS + ', ' + PORTAL_COURSE_PANEL + ' [data-pill])'
+const PORTAL_RECORD_CATEGORY_ROW = '#app #sidebar-panel [data-records-category-row]'
+const PORTAL_SELECTED_RECORD_ROW = PORTAL_RECORD_CATEGORY_ROW + ':has(a[aria-current="page"])'
+const PORTAL_HISTORY_PANEL = 'body:has(#app) [data-history-dialog] > .glass-focus:has(> [data-content-history])'
+const PORTAL_INTEL_ACTIONS = '#app main .intel-db :is(a, button):is(.btn, .iconb, .xopt, .xchip, .xmadd)'
+const PORTAL_SORT_BUTTON = 'button:is([data-register-sort], [data-desk-sort], [data-ccr-sort])'
+const PORTAL_INTELLIGENCE_LIST = ':is([data-register-list], [data-desk], [data-mine-page], [data-records-category-page], .ccr-db, .intel-db)'
+const PORTAL_INTELLIGENCE_TABLE = '#app main :is([data-register-table], [data-desk-table], [data-mine-table], .tbl[data-category-list], .ccr-db .cc-list, .intel-db .tbl)'
+const PORTAL_PANEL_FOOTER = ':is(.foot, .pft, footer)'
+const PORTAL_JOINED_PANEL = '#app main :is(.tbl, .cc-list, [data-desk-open-case], :is(div, section):has(> table)):has(> ' + PORTAL_PANEL_FOOTER + '):not(:where(.prose *, .tiptap *, [contenteditable] *))'
+const PORTAL_INTELLIGENCE_ACTIONS = '#app main ' + PORTAL_INTELLIGENCE_LIST + ' :is(.sel, .chipt, [data-register-row-menu], [data-desk-open-case-toggle], [data-ccr-statistics-toggle], [data-category-filter], [data-records-customise-toggle], .sort > button)'
+const PORTAL_INTELLIGENCE_MENU = '#app main ' + PORTAL_INTELLIGENCE_LIST + ' :is(.udrop, .dropmenu)'
+const PORTAL_INTELLIGENCE_OPTION = '#app main ' + PORTAL_INTELLIGENCE_LIST + ' :is(.udrop .ulist button, .dropmenu > :is(button, a))'
+const PORTAL_PANEL_ACTIONS = [
+  PORTAL_INTELLIGENCE_ACTIONS,
+  PORTAL_CASE_DRAWER + ' :is(button.btn, button.ib, .plinks a.lk)',
+  PORTAL_CASE_FRONT + ' :is(.pke, .pkx, a.pkhl, a.pkbtn)',
+  PORTAL_CASE_REVIEW + ' button.btn',
+  PORTAL_CASE_FORM + ' button:is(.btn, .iconb)',
+  PORTAL_CCR_REPORT + ' :is(button.iconb, button.btn.ghost)',
+  PORTAL_POST + ' footer > button',
+  PORTAL_RECORD_ACTIONS,
+  PORTAL_INTEL_ACTIONS
+]
+const PORTAL_TABS = ':is(#app main, :where(' + PORTAL_CASE_DRAWER + ')) :is(' +
+  '[role="tablist"], [role="radiogroup"], [data-file-view-switch], .pchips[role="group"], ' +
+  ':where(' + PORTAL_INTELLIGENCE_LIST + ') :is(.tabs2, .seg), ' +
+  '[role="group"].rounded-full, .rounded-full:has(> button:is([aria-pressed], [role="tab"], [aria-checked]))' +
+  '):not(:where([data-mdt-portal-recent-tabs]))'
 const PORTAL_PROFILE_PLAQUE = ':is([data-identity-plaque="jacket"], .plaque--jacket, [data-mdt-portal-awards])'
 const PORTAL_AWARDS_CARD = '#app main :is([data-identity-plaque="case"], a[href*="/panel/users/"][href*="tab=awards"], ' + PORTAL_PROFILE_PLAQUE + ')'
-const PORTAL_DISCUSSION_HEADER = ':scope[data-mdt-portal-section="discussions"] #app main header:has(h1)'
+const PORTAL_DISCUSSIONS = ':scope[data-mdt-portal-section="discussions"] #app'
+const PORTAL_DISCUSSION_HEADER = PORTAL_DISCUSSIONS + ' main header:has(h1)'
+const PORTAL_DISCUSSION_SEARCH = PORTAL_DISCUSSIONS + ' main form[role="search"]:has(> input:is([type="search"], [aria-label^="Search " i]))'
+const PORTAL_DISCUSSION_SORT = PORTAL_DISCUSSIONS + ' main label:has(> select[aria-label="Sort topics"])'
+const PORTAL_DISCUSSION_BADGE = PORTAL_DISCUSSIONS + ' :is([data-access-badge], span[data-kind="ic"], span[data-kind="ooc"], [data-discussions-ooc], [data-new-count])'
+const PORTAL_CHANGELOG_BADGE = ':scope[data-mdt-portal-section="changelogs"] #app main :is([data-changelog-unit], [data-entry-new], [data-entry-voice], [data-latest-voice])'
 const PORTAL_SIDEBARS = '#app :is(aside, .sidebar-drawer, #sidebar-panel)'
+const PORTAL_ACCOUNT_BUTTON = ':is(button[aria-label^="Account"], button[aria-haspopup]:has(> img, > span > img))'
 const PORTAL_CURRENT = ':is([aria-current="page"], [aria-current="true"], [aria-current="location"], [aria-selected="true"], [aria-pressed="true"], [data-state="active"])'
 const PORTAL_LEGACY_CURRENT = ':is(a, button):is([class~="bg-panel-gold-fill"], [class~="bg-panel-accent-soft"], [class~="bg-panel-active"], [class^="bg-panel-gold-fill/"], [class*=" bg-panel-gold-fill/"]):not(:where([aria-expanded], [aria-current="false"]))'
 const PORTAL_RAIL_LAYOUT = '#app :is(div, section):has(> aside):is(:has(> main), :has(> div > main))'
@@ -112,8 +173,10 @@ const PORTAL_WATERMARK_FRAME = '#app main :is(.relative, .empty-state) > :is(.ab
 const PORTAL_REPORT_SHEET = ':is([data-generator-preview], [style*="Times New Roman" i], .bg-white.font-serif)'
 const PORTAL_GENERATOR_TILE = '#app main a[href*="/panel/generators/"].group.border:is(.bg-panel-raised, .bg-panel-sunken)'
 const PORTAL_HOTLINE_FILTERS = '#app main [role="radiogroup"][aria-label="Filter messages by status"]'
+const PORTAL_NOTICE_SEARCH = '#app main :is(div, label):has(> input[aria-label="Search the notice board"])'
+const PORTAL_NOTICE_OFFICER = '#app main [data-notice-officer-filter]'
+const PORTAL_NOTICE_SELECTION = PORTAL_NOTICE_OFFICER + ' :is(div, label):has(> [data-picker-chosen])'
 const PORTAL_THEME_ATTRIBUTES = ['data-livery', 'data-theme', 'data-panel-theme', 'data-drdb-theme', 'data-appearance', 'data-color-mode', 'data-color-scheme']
-const PORTAL_DIALOG = 'dialog, [role="dialog"]'
 
 function markPortalProfile(main) {
   // Personnel profiles render the awards card and rank label without stable IDs.
@@ -204,6 +267,13 @@ function observePortalContent() {
   const added = new Set([document.body])
   let frame = 0
   let mainChanged = true
+  const dismissContributionMenu = (event) => {
+    if (document.documentElement.dataset.mdtPortalSection !== 'contributions') return
+    const menu = document.querySelector('[data-mdt-contribution-options]:popover-open')
+    if (menu && (!(event.target instanceof Node) || !menu.contains(event.target))) menu.hidePopover()
+  }
+  window.addEventListener('scroll', dismissContributionMenu, { capture: true, passive: true })
+  window.addEventListener('resize', dismissContributionMenu)
   const apply = () => {
     frame = 0
     const main = document.querySelector('#app main')
@@ -211,6 +281,7 @@ function observePortalContent() {
     const stock = []
     const dialogs = new Set()
     const scanSurfaces = main && ['dashboard', 'discussions', 'mail'].includes(section)
+    const scanSorts = main && ['casefiles', 'records'].includes(section)
     for (const node of added) {
       if (!node.isConnected || node.closest(PORTAL_CONTENT)) continue
       let nested = false
@@ -223,6 +294,17 @@ function observePortalContent() {
       const dialog = node.closest(PORTAL_DIALOG)
       if (dialog) dialogs.add(dialog)
       else node.querySelectorAll(PORTAL_DIALOG).forEach((match) => dialogs.add(match))
+      if (section === 'contributions') {
+        if (node.matches('select[data-entry-option]')) addContributionPicker(node)
+        node.querySelectorAll('select[data-entry-option]').forEach(addContributionPicker)
+        if (node.matches('input[data-entry-points]')) addPointsStepper(node)
+        node.querySelectorAll('input[data-entry-points]').forEach(addPointsStepper)
+      }
+      if (scanSorts && (main.contains(node) || node.contains(main))) {
+        const scope = node.contains(main) ? main : node
+        if (scope.matches(PORTAL_SORT_BUTTON)) addPortalSort(scope)
+        scope.querySelectorAll(PORTAL_SORT_BUTTON).forEach(addPortalSort)
+      }
       if (!scanSurfaces || (!main.contains(node) && !node.contains(main))) continue
       const scope = node.contains(main) ? main : node
       const surfaces = [...scope.querySelectorAll(PORTAL_SURFACE_SELECTOR)]
@@ -257,6 +339,181 @@ function observePortalContent() {
     }
     if (added.size) schedule()
   }).observe(document.body, { childList: true, subtree: true })
+}
+
+function addPortalSort(source) {
+  const existing = source.nextElementSibling?.matches('[data-mdt-portal-sort]') ? source.nextElementSibling : null
+  if (existing && source.hasAttribute('data-mdt-portal-sort-source')) return
+
+  const desk = source.hasAttribute('data-desk-sort')
+  const register = source.hasAttribute('data-register-sort')
+  const suffix = location.pathname.split('/').at(-1)
+  const registerName = {vehicles: 'Plate A–Z', properties: 'Address A–Z'}[suffix] ?? 'Name A–Z'
+  const options = new Map(desk
+    ? [['Newest opened', ''], ['Oldest opened', 'oldest'], ['Recent activity', 'activity'], ['Quietest first', 'quiet']]
+    : register ? [['Last updated', ''], [registerName, 'name']] : [['Newest first', ''], ['Oldest first', 'oldest']])
+  const readSource = () => source.textContent.trim()
+  if (!options.has(readSource())) return
+  existing?.remove()
+
+  const select = document.createElement('select')
+  select.setAttribute('data-mdt-portal-sort', '')
+  select.setAttribute('aria-label', desk ? 'Sort cases' : register ? 'Sort register' : 'Sort reports')
+  for (const label of options.keys()) select.add(new Option(label, label))
+  const sync = () => { select.value = readSource() }
+  sync()
+  source.after(select)
+  source.setAttribute('data-mdt-portal-sort-source', '')
+  new MutationObserver(sync).observe(source, { childList: true, characterData: true, subtree: true })
+
+  select.addEventListener('change', async () => {
+    if (select.value === readSource()) return
+    // CCR applies its two sort orders locally through the native control.
+    if (!desk && !register) {
+      source.click()
+      return
+    }
+    const url = new URL(location.href)
+    const sort = options.get(select.value)
+    if (sort) url.searchParams.set('sort', sort)
+    else url.searchParams.delete('sort')
+    url.searchParams.delete('page')
+    const address = url.pathname + url.search + url.hash
+    const focused = document.activeElement === select
+    select.disabled = true
+    try {
+      // Keep the Portal's own navigation lifecycle and retain the other filters.
+      const visit = async (path) => {
+        const router = document.getElementById('app')?.__vue_app__?.config?.globalProperties?.$inertia
+        if (typeof router?.visit !== 'function') return false
+        await new Promise(resolve => router.visit(path, { preserveState: true, preserveScroll: true, replace: true, onFinish: resolve }))
+        return true
+      }
+      if (!await webFrame.executeJavaScript(`(${visit})(${JSON.stringify(address)})`)) location.assign(address)
+    } catch (_) {
+      if (select.isConnected && location.pathname === url.pathname) location.assign(address)
+    } finally {
+      if (select.isConnected) {
+        sync()
+        select.disabled = false
+        if (focused && document.activeElement === document.body) select.focus({ preventScroll: true })
+      }
+    }
+  })
+}
+
+function addContributionPicker(select) {
+  if (select.required || select.multiple || select.size > 1 || typeof HTMLElement.prototype.showPopover !== 'function') return
+  if (select.nextElementSibling?.matches('[data-mdt-contribution-picker]')) return
+  const trigger = document.createElement('button')
+  const menu = document.createElement('div')
+  trigger.type = 'button'
+  trigger.setAttribute('data-mdt-contribution-picker', '')
+  trigger.setAttribute('aria-haspopup', 'listbox')
+  trigger.setAttribute('aria-expanded', 'false')
+  menu.setAttribute('data-mdt-contribution-options', '')
+  menu.setAttribute('role', 'listbox')
+  menu.popover = 'auto'
+  trigger.popoverTargetElement = menu
+  const label = select.labels?.[0]?.textContent.trim() || 'What you did'
+  menu.setAttribute('aria-label', label)
+  const sync = () => {
+    const text = select.selectedOptions[0]?.textContent.trim() ?? ''
+    trigger.textContent = text
+    trigger.setAttribute('aria-label', label + ': ' + text)
+    trigger.disabled = select.disabled
+  }
+  const items = () => [...menu.querySelectorAll('button:not(:disabled)')]
+  const open = () => {
+    if (menu.matches(':popover-open')) {
+      menu.hidePopover()
+      return
+    }
+    menu.replaceChildren(...[...select.options].map(option => {
+      const item = document.createElement('button')
+      item.type = 'button'
+      item.tabIndex = -1
+      item.disabled = option.disabled
+      item.setAttribute('role', 'option')
+      item.setAttribute('aria-selected', String(option.selected))
+      item.textContent = option.textContent
+      item.addEventListener('click', () => {
+        select.selectedIndex = option.index
+        select.dispatchEvent(new Event('input', { bubbles: true }))
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+        if (menu.matches(':popover-open')) menu.hidePopover()
+        trigger.focus({ preventScroll: true })
+      })
+      return item
+    }))
+    menu.showPopover()
+    const rect = trigger.getBoundingClientRect()
+    const below = innerHeight - rect.bottom - 8
+    const above = rect.top - 8
+    const showAbove = below < Math.min(menu.scrollHeight, 240) && above > below
+    Object.assign(menu.style, {
+      left: rect.left + 'px',
+      width: rect.width + 'px',
+      maxHeight: Math.max(0, Math.min(260, showAbove ? above : below)) + 'px',
+      top: showAbove ? 'auto' : rect.bottom + 3 + 'px',
+      bottom: showAbove ? innerHeight - rect.top + 3 + 'px' : 'auto'
+    })
+    const current = items().find(item => item.getAttribute('aria-selected') === 'true') ?? items()[0]
+    current?.focus({ preventScroll: true })
+    if (current && current.offsetTop + current.offsetHeight > menu.clientHeight) menu.scrollTop = current.offsetTop
+  }
+  menu.addEventListener('toggle', () => {
+    trigger.setAttribute('aria-expanded', String(menu.matches(':popover-open')))
+  })
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Tab') {
+      menu.hidePopover()
+      trigger.focus()
+      return
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    const options = items()
+    const index = options.indexOf(document.activeElement)
+    if (event.key === 'Home') options[0]?.focus()
+    else if (event.key === 'End') options.at(-1)?.focus()
+    else options[Math.max(0, Math.min(options.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus()
+  })
+  trigger.addEventListener('click', event => {
+    event.preventDefault()
+    open()
+  })
+  trigger.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp'].includes(event.key)) return
+    event.preventDefault()
+    open()
+  })
+  select.after(trigger, menu)
+  select.addEventListener('change', sync)
+  new MutationObserver(sync).observe(select, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected'] })
+  sync()
+}
+
+function addPointsStepper(input) {
+  if (input.nextElementSibling?.matches('[data-mdt-points-stepper]')) return
+  const group = document.createElement('span')
+  group.setAttribute('data-mdt-points-stepper', '')
+  for (const step of [1, -1]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.tabIndex = -1
+    button.setAttribute('aria-label', step > 0 ? 'Increase points' : 'Decrease points')
+    button.addEventListener('click', () => {
+      if (input.disabled || input.readOnly) return
+      if (step > 0) input.stepUp()
+      else input.stepDown()
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+      input.dispatchEvent(new Event('change', { bubbles: true }))
+      input.focus()
+    })
+    group.append(button)
+  }
+  input.after(group)
 }
 
 function applyLspdTheme({ theme, colors, navigation }) {
@@ -303,6 +560,7 @@ html[data-mdt-lspd-skin] {
   --portal-primary: var(--mdt-portal-sel);
   --portal-primary-text: var(--mdt-portal-sel-text);
   --portal-selection-edge: var(--portal-link);
+  --portal-control-hover: color-mix(in srgb, var(--portal-selection-edge) 10%, var(--mdt-portal-field));
   --portal-selected: color-mix(in srgb, var(--portal-selection-edge) 18%, var(--mdt-portal-field));
   --portal-selected-text: var(--mdt-portal-text);
   --portal-notice: #76501B;
@@ -314,7 +572,10 @@ html[data-mdt-lspd-skin] {
   --color-state-warning: var(--portal-notice) !important;
   --color-state-danger: var(--portal-negative) !important;
   --color-state-info: var(--portal-info) !important;
+  --color-cat-cyan: var(--portal-info) !important;
+  --color-cat-violet: var(--portal-award) !important;
   --portal-button: var(--mdt-portal-cad-glass, var(--mdt-portal-btn-face));
+  --portal-discussion-control-height: 38px;
   --portal-tab-selected: var(--portal-selected);
   --portal-tab-selected-text: var(--portal-selected-text);
   --portal-rail: var(--mdt-portal-cad-rail, var(--mdt-portal-panel-alt));
@@ -351,6 +612,7 @@ html[data-mdt-lspd-skin] {
   --color-lspd-border-strong: var(--mdt-portal-field-border) !important;
   --color-lspd-focus: var(--portal-link) !important;
   --color-lspd-newsbar: var(--mdt-portal-panel-alt) !important;
+  --color-gold-200: var(--portal-link) !important;
   --color-gold-300: var(--portal-link) !important;
   --color-gold-400: var(--portal-link) !important;
   color-scheme: light !important;
@@ -361,6 +623,7 @@ html[data-mdt-lspd-skin="p1"] {
   --portal-identity-divider: #000;
 }
 html[data-mdt-lspd-skin="p1dark"] { --portal-link: #E4CD8A; }
+html[data-mdt-lspd-skin="aero"] { --portal-primary: #286DAC; }
 html[data-mdt-lspd-skin^="aero"] {
   --portal-tab-selected: var(--mdt-portal-cad-selected, var(--portal-selected));
   --portal-tab-selected-text: var(--portal-title-text);
@@ -559,7 +822,7 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     inset-inline-start: auto !important;
     inset-inline-end: 100% !important;
   }
-  :scope[data-mdt-portal-compact-nav] #app :is(aside, .glass-chrome):not(main *, .sidebar-drawer):has([href="/panel/generators"]) :is(a, button):not(.sidebar-drawer *, [role="menu"] *) {
+  :scope[data-mdt-portal-compact-nav] #app :is(aside, .glass-chrome):not(main *, .sidebar-drawer):has([href="/panel/generators"]) :is(a, button):not(.sidebar-drawer *, [role="menu"] *, :where(${PORTAL_ACCOUNT_BUTTON})) {
     min-block-size: 32px !important;
     block-size: auto !important;
     padding-block: 3px !important;
@@ -568,6 +831,9 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
   #app .sidebar-drawer :is(header, .border-b:has(> h2)) {
     background: var(--portal-window) !important;
     border-color: var(--mdt-portal-border) !important;
+  }
+  ${PORTAL_CONTROL_AREAS} :where(article, section, aside, div, details, fieldset, form, header, footer, nav, ul, ol, table, button, a, label)[class*="rounded"]:where(.border, .ring, .ring-1, [class*="border-panel-"], [class*="ring-panel-"]):not(:where(.prose, .prose *, .tiptap, .tiptap *, [contenteditable], [contenteditable] *, ${PORTAL_REPORT_SHEET}, ${PORTAL_REPORT_SHEET} *, .rounded-full)) {
+    border-radius: 2px !important;
   }
   ${PORTAL_SEARCH_FRAME} {
     box-sizing: border-box !important;
@@ -596,6 +862,7 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     padding: 0 !important;
     background: transparent !important;
     border: 0 !important;
+    border-radius: 0 !important;
     outline: 0 !important;
     box-shadow: none !important;
   }
@@ -612,6 +879,217 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     border-radius: 2px !important;
     background: var(--mdt-portal-panel-alt) !important;
     color: var(--mdt-portal-text-muted) !important;
+  }
+  ${PORTAL_DISCUSSION_SEARCH},
+  ${PORTAL_DISCUSSION_HEADER} [data-new-topic],
+  ${PORTAL_DISCUSSION_SORT} {
+    box-sizing: border-box !important;
+    block-size: var(--portal-discussion-control-height) !important;
+  }
+  ${PORTAL_DISCUSSION_SORT},
+  ${PORTAL_DISCUSSIONS} [data-board-tile] {
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_DISCUSSION_SORT}:focus-within {
+    border-color: var(--portal-selection-edge) !important;
+    box-shadow: inset 0 0 0 1px var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_DISCUSSION_SORT}::after {
+    position: absolute;
+    inset-inline-end: 11px;
+    inset-block-start: calc(50% - 4px);
+    inline-size: 7px;
+    block-size: 7px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+    pointer-events: none;
+    content: "";
+  }
+  ${PORTAL_DISCUSSION_SORT} > select {
+    align-self: stretch !important;
+    background: transparent !important;
+    color: inherit !important;
+    appearance: none !important;
+    padding-inline: 0 17px !important;
+    border: 0 !important;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_DISCUSSION_SORT} option {
+    background: var(--mdt-portal-field);
+    color: var(--mdt-portal-text);
+  }
+  ${PORTAL_SORT_BUTTON}:has(+ select[data-mdt-portal-sort]) {
+    display: none !important;
+  }
+  #app main select[data-mdt-portal-sort] {
+    min-block-size: 32px !important;
+    padding-inline: 8px !important;
+    background: var(--portal-button) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    cursor: pointer;
+  }
+  #app main select[data-mdt-portal-sort]:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--portal-control-hover) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_DISCUSSION_BADGE},
+  ${PORTAL_CHANGELOG_BADGE},
+  ${PORTAL_PERSONNEL_BADGE} {
+    --portal-badge-ink: var(--mdt-portal-text-muted);
+    background: color-mix(in srgb, var(--portal-badge-ink) 9%, var(--mdt-portal-field)) !important;
+    color: var(--portal-badge-ink) !important;
+    border: 1px solid color-mix(in srgb, var(--portal-badge-ink) 46%, var(--mdt-portal-field)) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_DISCUSSION_BADGE}:is([data-kind="ooc"], [data-discussions-ooc]),
+  ${PORTAL_CHANGELOG_BADGE}[data-kind="ooc"] {
+    --portal-badge-ink: var(--portal-award);
+  }
+  ${PORTAL_DISCUSSION_BADGE}[data-kind="ic"],
+  ${PORTAL_CHANGELOG_BADGE}[data-kind="ic"] { --portal-badge-ink: var(--portal-positive); }
+  ${PORTAL_DISCUSSION_BADGE}[data-new-count],
+  ${PORTAL_CHANGELOG_BADGE}[data-changelog-unit] { --portal-badge-ink: var(--portal-info); }
+  ${PORTAL_DISCUSSION_BADGE}[data-access-badge]:not([data-tone="department"]),
+  ${PORTAL_CHANGELOG_BADGE}[data-entry-new] {
+    --portal-badge-ink: var(--portal-notice);
+  }
+  ${PORTAL_CHANGELOG_BADGE}:is([data-entry-new], [data-entry-voice]) {
+    block-size: 22px !important;
+  }
+  ${PORTAL_PERSONNEL_BADGE}:is([data-course-gives], [data-assignment-badge][data-kind="primary"]) {
+    --portal-badge-ink: var(--portal-info);
+  }
+  ${PORTAL_PERSONNEL_BADGE}.text-state-success { --portal-badge-ink: var(--portal-positive); }
+  ${PORTAL_PERSONNEL_BADGE}.text-state-warning { --portal-badge-ink: var(--portal-notice); }
+  ${PORTAL_PERSONNEL_BADGE}.text-state-danger { --portal-badge-ink: var(--portal-negative); }
+  ${PORTAL_PERSONNEL_BADGE}.text-state-info { --portal-badge-ink: var(--portal-info); }
+  ${PORTAL_PERSONNEL_BADGE} {
+    display: inline-flex !important;
+    align-items: center;
+    min-block-size: 22px;
+    padding-inline: 7px !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+  }
+  ${PORTAL_PERSONNEL_BADGE}[data-course-status] { align-self: flex-start; }
+  ${PORTAL_PERSONNEL_RECORD_STATUS} {
+    box-sizing: border-box !important;
+    min-block-size: 32px !important;
+    padding-inline: 10px !important;
+    font-size: 12px !important;
+  }
+  #app main button[data-course-card] {
+    background: var(--mdt-portal-field) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    transform: none !important;
+  }
+  #app main button[data-course-card]:is(:hover, :focus-visible) {
+    background: var(--portal-control-hover) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_COURSE_PANEL} {
+    background: var(--mdt-portal-field) !important;
+    border-inline-start: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 0 !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  ${PORTAL_COURSE_PANEL} > :is(header, footer) {
+    background: var(--portal-window) !important;
+    border-color: var(--mdt-portal-border) !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-panel-close] {
+    display: grid;
+    place-items: center;
+    inline-size: 30px;
+    block-size: 30px;
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-panel-close]:is(:hover, :focus-visible) {
+    background: var(--portal-control-hover) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-intro] {
+    background: var(--portal-inset) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-intro] > summary {
+    padding: 8px 10px !important;
+    list-style-position: inside !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-intro] > .manual-prose {
+    margin: 0 !important;
+    padding: 8px 10px !important;
+    border: 0 !important;
+    border-top: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 0 !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-enrolment] > :is(button, a)[data-variant] {
+    min-block-size: 32px;
+    padding-inline: 12px;
+    appearance: none !important;
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-enrolment] > :is(button, a)[data-variant="primary"] {
+    background: var(--portal-primary) !important;
+    color: var(--portal-primary-text) !important;
+    border-color: var(--portal-selection-edge) !important;
+    transition-property: color, background-color, border-color !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-enrolment] > :is(button, a)[data-variant="primary"]:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--portal-primary) 90%, var(--portal-primary-text)) !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-enrolment] > :is(button, a)[data-variant="primary"]:is(:disabled, [aria-disabled="true"]) {
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text-muted) !important;
+    border-color: var(--mdt-portal-border) !important;
+    opacity: 1 !important;
+  }
+  ${PORTAL_COURSE_PANEL} [data-course-enrolment] [data-variant="primary"] > .ui-button__label {
+    color: inherit !important;
+  }
+  :scope[data-mdt-portal-section="notice-board"] {
+    --portal-notice-control-width: 15rem;
+    --portal-notice-control-height: 30px;
+  }
+  :scope[data-mdt-portal-section="notice-board"] :is(${PORTAL_NOTICE_SEARCH}, ${PORTAL_NOTICE_OFFICER}) {
+    box-sizing: border-box !important;
+    inline-size: min(100%, var(--portal-notice-control-width)) !important;
+  }
+  :scope[data-mdt-portal-section="notice-board"] :is(${PORTAL_NOTICE_SEARCH}, ${PORTAL_NOTICE_SELECTION}),
+  :scope[data-mdt-portal-section="notice-board"] ${PORTAL_NOTICE_OFFICER} input[aria-label="Filter by the officer a notice concerns"] {
+    box-sizing: border-box !important;
+    min-block-size: var(--portal-notice-control-height) !important;
+    block-size: var(--portal-notice-control-height) !important;
+  }
+  :scope[data-mdt-portal-section="notice-board"] ${PORTAL_NOTICE_SELECTION} {
+    padding: 0 3px 0 7px !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  :scope[data-mdt-portal-section="notice-board"] ${PORTAL_NOTICE_SELECTION} > button {
+    display: grid !important;
+    place-items: center;
+    inline-size: 22px !important;
+    block-size: 22px !important;
+    padding: 0 !important;
   }
   #app aside :is(a, button):not([role="menuitem"]) {
     border-radius: 2px !important;
@@ -630,6 +1108,18 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
   }
   ${PORTAL_SIDEBARS} ${PORTAL_CURRENT} :is(span, div, small, time, strong, svg),
   ${PORTAL_SIDEBARS} ${PORTAL_LEGACY_CURRENT} :is(span, div, small, time, strong, svg) { color: inherit !important; opacity: 1 !important; }
+  ${PORTAL_RECORD_CATEGORY_ROW},
+  ${PORTAL_RECORD_CATEGORY_ROW} a[data-records-category] {
+    border-radius: 0 !important;
+  }
+  ${PORTAL_SELECTED_RECORD_ROW} {
+    background: var(--portal-selected) !important;
+    box-shadow: inset 2px 0 var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_SELECTED_RECORD_ROW} a[data-records-category][aria-current="page"] {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
   #app aside > a:has(> img[alt*="seal" i], > img[src*="logo" i]) img { object-fit: contain !important; }
   ${PORTAL_FACTION_LOGO},
   ${PORTAL_FACTION_LOGO}:hover,
@@ -647,7 +1137,7 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     background: transparent !important;
     color: var(--mdt-portal-text) !important;
   }
-  #app aside :is(button[aria-label^="Account"], button[aria-haspopup]:has(> img, > span > img)) {
+  #app aside ${PORTAL_ACCOUNT_BUTTON} {
     box-sizing: border-box !important;
     inline-size: 38px !important;
     block-size: 38px !important;
@@ -670,7 +1160,22 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     object-fit: cover !important;
     border-radius: 50% !important;
   }
-  #app aside :is(button[aria-label^="Account"], button[aria-haspopup]:has(> img, > span > img)):is(:hover, [aria-expanded="true"]) {
+  #app aside button[aria-label^="Account"]:has(img[data-account-portrait]) {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr) !important;
+    padding: 0 !important;
+  }
+  #app aside button[aria-label^="Account"] > span:has(> img[data-account-portrait]) {
+    inline-size: 100% !important;
+    block-size: 100% !important;
+    border-radius: 50% !important;
+    overflow: hidden !important;
+  }
+  #app aside button[aria-label^="Account"] img[data-account-portrait] {
+    max-width: none !important;
+    max-height: none !important;
+    border-radius: 0 !important;
+  }
+  #app aside ${PORTAL_ACCOUNT_BUTTON}:is(:hover, [aria-expanded="true"]) {
     border-color: var(--portal-link) !important;
     background: var(--mdt-portal-hover) !important;
   }
@@ -695,6 +1200,25 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     box-shadow: inset 0 -1px var(--mdt-portal-border) !important;
   }
   #app :is(.ui-card, section.border) > header { padding: 5px 8px !important; }
+  #app main .ctb :is(.card, .seg, .pill),
+  #app main [data-my-contributions-card] {
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  #app main :is(.ctb .card, [data-my-contributions-card]) > .card-h {
+    background: var(--portal-window) !important;
+    border-color: var(--mdt-portal-border) !important;
+  }
+  #app main .ctb .on-desktop > .cols:not(.imp-cols) > .card {
+    min-inline-size: 0 !important;
+    margin-block-start: 0 !important;
+  }
+  @media (width > 820px) {
+    #app main .ctb .on-desktop > .cols:not(.imp-cols) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      align-items: stretch !important;
+    }
+  }
   #app main.panel-enter :is([class*="divide-panel"], fieldset, .ui-card) {
     border-color: var(--mdt-portal-border) !important;
   }
@@ -885,6 +1409,68 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
   body:has(#app) :is([role="dialog"], dialog, [role="alertdialog"]) {
     box-shadow: 0 6px 16px #0006 !important;
   }
+  body:has(#app) [data-history-dialog][aria-modal="true"] {
+    background: #0006 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_HISTORY_PANEL} {
+    display: flex !important;
+    flex-direction: column !important;
+    max-block-size: min(85dvh, calc(100dvh - 32px)) !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: 0 6px 16px #0006 !important;
+  }
+  ${PORTAL_HISTORY_PANEL} > div:first-child {
+    flex: none !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    background: var(--portal-window) !important;
+    border-bottom: 1px solid var(--mdt-portal-border) !important;
+  }
+  ${PORTAL_HISTORY_PANEL} > div:first-child button,
+  ${PORTAL_RECORD_ENTRY_ACTIONS} > button {
+    box-sizing: border-box !important;
+    display: inline-grid !important;
+    place-items: center !important;
+    flex: none !important;
+    inline-size: 30px !important;
+    block-size: 30px !important;
+    padding: 0 !important;
+    appearance: none !important;
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_HISTORY_PANEL} > div:first-child button:hover,
+  ${PORTAL_RECORD_ENTRY_ACTIONS} > button:hover:not(:disabled) {
+    background: var(--portal-control-hover) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_HISTORY_PANEL} > [data-content-history] {
+    min-block-size: 0 !important;
+    padding: 12px !important;
+    overflow: auto !important;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  ${PORTAL_RECORD_ENTRY_ACTIONS} { gap: 4px !important; }
+  ${PORTAL_RECORD_ENTRY_ACTIONS} > button > svg {
+    inline-size: 14px !important;
+    block-size: 14px !important;
+  }
+  ${PORTAL_RECORD_ENTRY_ACTIONS} > button[aria-label="Remove entry"] {
+    color: var(--portal-negative) !important;
+  }
   body:has(#app) :is([role="menu"], [role="listbox"], [role="tooltip"], [data-popper-placement]:has([role="option"])) {
     background: var(--mdt-portal-field) !important;
     color: var(--mdt-portal-text) !important;
@@ -926,6 +1512,147 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     box-shadow: inset 2px 0 var(--mdt-portal-danger) !important;
   }
   body:has(#app) :is(input, textarea, select):is(:disabled, [readonly]) { background: var(--mdt-portal-panel-alt) !important; }
+  #app main [data-import-entry] :is(select[data-entry-option], input[data-entry-points], button[data-mdt-contribution-picker]) {
+    box-sizing: border-box !important;
+    inline-size: 100% !important;
+    min-inline-size: 0 !important;
+    block-size: 36px !important;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+  }
+  #app main select[data-entry-option]:has(+ button[data-mdt-contribution-picker]) { display: none !important; }
+  #app main button[data-mdt-contribution-picker] {
+    position: relative;
+    appearance: none !important;
+    padding-inline: 10px 27px !important;
+    text-align: start;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  #app main button[data-mdt-contribution-picker]::after {
+    content: '';
+    position: absolute;
+    inset-inline-end: 11px;
+    inset-block-start: calc(50% - 5px);
+    inline-size: 7px;
+    block-size: 7px;
+    border: solid currentColor;
+    border-width: 0 1px 1px 0;
+    transform: rotate(45deg);
+  }
+  body:has(#app) [data-mdt-contribution-options] {
+    position: fixed;
+    box-sizing: border-box;
+    inset: auto;
+    margin: 0;
+    padding: 2px;
+    overflow: auto;
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: 0 3px 10px #0003 !important;
+  }
+  body:has(#app) [data-mdt-contribution-options] > button {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 28px;
+    padding: 4px 8px;
+    text-align: start;
+    white-space: normal;
+    border-radius: 2px;
+    color: var(--mdt-portal-text) !important;
+  }
+  body:has(#app) [data-mdt-contribution-options] > button:focus-visible {
+    background: var(--portal-control-hover) !important;
+    outline-offset: -2px !important;
+  }
+  body:has(#app) [data-mdt-contribution-options] > button[aria-selected="true"] {
+    background: var(--portal-selected) !important;
+  }
+  #app main [data-import-entry] div:has(> [data-mdt-points-stepper]) { position: relative; }
+  #app main input[data-entry-points]:has(+ [data-mdt-points-stepper]):not(:disabled, [readonly]) {
+    padding-inline-end: 26px !important;
+  }
+  #app main input[data-entry-points]:has(+ [data-mdt-points-stepper])::-webkit-inner-spin-button { appearance: none; }
+  #app main [data-mdt-points-stepper] {
+    position: absolute;
+    inset-inline-end: 1px;
+    inset-block-end: 1px;
+    block-size: 34px;
+    display: grid;
+    grid-template-rows: repeat(2, 1fr);
+    border-inline-start: 1px solid var(--mdt-portal-border);
+  }
+  #app main input[data-entry-points]:is(:disabled, [readonly]) + [data-mdt-points-stepper] {
+    display: none;
+  }
+  #app main [data-mdt-points-stepper] > button {
+    inline-size: 21px;
+    display: grid;
+    place-items: center;
+    color: var(--mdt-portal-text) !important;
+    background: var(--portal-button) !important;
+  }
+  #app main [data-mdt-points-stepper] > button:first-child { border-block-end: 1px solid var(--mdt-portal-border); }
+  #app main [data-mdt-points-stepper] > button:hover { background: var(--portal-control-hover) !important; }
+  #app main [data-mdt-points-stepper] > button::before {
+    content: '';
+    inline-size: 5px;
+    block-size: 5px;
+    border: solid currentColor;
+    border-width: 1px 0 0 1px;
+    transform: translateY(1px) rotate(45deg);
+  }
+  #app main [data-mdt-points-stepper] > button:last-child::before { transform: translateY(-1px) rotate(225deg); }
+  ${PORTAL_DATE_TRIGGER} {
+    inset-block: 1px !important;
+    inset-inline-end: 1px !important;
+    appearance: none !important;
+    background: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    color: var(--mdt-portal-text) !important;
+    transition-property: color !important;
+  }
+  ${PORTAL_DATE_TRIGGER}:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) { color: var(--portal-link) !important; }
+  ${PORTAL_DATE_TRIGGER}:focus-visible { outline-offset: -2px !important; }
+  ${PORTAL_SWITCH} {
+    position: relative !important;
+    display: inline-block !important;
+    box-sizing: border-box !important;
+    flex: none !important;
+    inline-size: 36px !important;
+    block-size: 20px !important;
+    padding: 0 !important;
+    appearance: none !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 10px !important;
+    background: var(--mdt-portal-panel-alt) !important;
+    color: var(--mdt-portal-text-muted) !important;
+  }
+  ${PORTAL_SWITCH}[aria-checked="true"] {
+    background: var(--portal-primary) !important;
+    border-color: var(--portal-selection-edge) !important;
+    color: var(--portal-primary-text) !important;
+  }
+  ${PORTAL_SWITCH} > span[aria-hidden] { visibility: hidden !important; }
+  ${PORTAL_SWITCH}::after {
+    content: '' !important;
+    position: absolute !important;
+    inset: 2px auto auto 2px !important;
+    inline-size: 14px !important;
+    block-size: 14px !important;
+    border-radius: 50% !important;
+    background: currentColor !important;
+    transform: none !important;
+    pointer-events: none;
+  }
+  ${PORTAL_SWITCH}[aria-checked="true"]::after { inset-inline-start: 18px !important; }
   #app :is([role="toolbar"], .editor-toolbar, .tiptap-toolbar):not(:where(.prose *)) {
     background: var(--portal-window) !important;
     color: var(--mdt-portal-text) !important;
@@ -945,7 +1672,7 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
   #app main [contenteditable="true"] :is(.is-empty, .is-editor-empty)::before {
     color: var(--mdt-portal-text-muted) !important;
   }
-  body:has(#app) :where(button:is([class*="border"], [class*="bg-"], .rounded, .rounded-md, [class*="ui-btn"], [class*="ui-button"], [type="submit"], [role="tab"]), a:is([role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"]), input:is([type="button"], [type="submit"], [type="reset"])):not(:where(aside *, [role="menu"] *, [role="listbox"] *, .prose *)),
+  body:has(#app) :where(button:is([class*="border"], [class*="bg-"], .rounded, .rounded-md, [class*="ui-btn"], [class*="ui-button"], [type="submit"], [role="tab"]), a:is([role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"]), input:is([type="button"], [type="submit"], [type="reset"])):not(:where(aside *, [role="menu"] *, [role="listbox"] *, .prose *, ${PORTAL_DATE_BUTTON})),
   body:has(#app) input::file-selector-button {
     background: var(--portal-button) !important;
     color: var(--mdt-portal-text) !important;
@@ -963,7 +1690,7 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     gap: 6px !important;
     line-height: 1.25 !important;
   }
-  body:has(#app) :where(button:is([class*="border"], [class*="bg-"], .rounded, .rounded-md, [class*="ui-btn"], [class*="ui-button"], [type="submit"], [role="tab"]), a:is([role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"])):not(:where(aside *, [role="menu"] *, [role="listbox"] *, .prose *, :disabled)):hover,
+  body:has(#app) :where(button:is([class*="border"], [class*="bg-"], .rounded, .rounded-md, [class*="ui-btn"], [class*="ui-button"], [type="submit"], [role="tab"]), a:is([role="button"], [class*="ui-btn"], [class*="ui-button"], .inline-flex[class*="rounded"][class*="px-"], [href*="/topics/create"])):not(:where(aside *, [role="menu"] *, [role="listbox"] *, .prose *, :disabled, ${PORTAL_DATE_BUTTON})):hover,
   body:has(#app) input::file-selector-button:hover {
     background: var(--mdt-portal-hover) !important;
     color: var(--mdt-portal-text) !important;
@@ -1009,11 +1736,11 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
     filter: none !important;
     opacity: 1 !important;
   }
-  ${PORTAL_TABS} > :is(button, a[role="tab"], label:has(input[type="radio"])):hover {
-    background: var(--mdt-portal-cad-hover, var(--mdt-portal-hover)) !important;
-    color: var(--portal-title-text) !important;
+  ${PORTAL_TABS} > :is(button, a[role="tab"], label:has(input[type="radio"])):where(:hover, :focus-visible):where(:not(:disabled, [aria-disabled="true"])) {
+    background: var(--portal-control-hover) !important;
+    color: var(--mdt-portal-text) !important;
   }
-  ${PORTAL_TABS} > :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [data-state="active"], [data-state="checked"], [class~="bg-panel-gold-fill"], [class~="border-panel-gold-fill"], label:has(input[type="radio"]:checked)) {
+  ${PORTAL_TABS} > :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [data-state="active"], [data-state="checked"], button.on, [class~="bg-panel-gold-fill"], [class~="border-panel-gold-fill"], label:has(input[type="radio"]:checked)) {
     background: var(--portal-tab-selected) !important;
     color: var(--portal-tab-selected-text) !important;
     border-color: var(--mdt-portal-field-border) !important;
@@ -1093,11 +1820,14 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
   #app main :where([class^="text-red-"], [class*=" text-red-"], [class^="text-rose-"], [class*=" text-rose-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-negative) !important; }
   #app main :where([class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-green-"], [class*=" text-green-"]):not(:where(.prose *, .tiptap *)) { color: var(--portal-positive) !important; }
 
-  #app main span.inline-flex.border[class*="border-state-"][class*="text-state-"]:not(:where(.prose *, .tiptap *, [contenteditable] *)) {
+  #app main :is(span.inline-flex.border[class*="border-state-"][class*="text-state-"], span[class*="ring-cat-"][class*="text-cat-"], [data-test="rank-badge"], [data-rank-chip], .rank-badge):not(:where(.prose *, .tiptap *, [contenteditable] *)) {
     background: color-mix(in srgb, currentColor 8%, var(--mdt-portal-field)) !important;
-    border-color: color-mix(in srgb, currentColor 45%, var(--mdt-portal-field)) !important;
+    border: 1px solid color-mix(in srgb, currentColor 45%, var(--mdt-portal-field)) !important;
     border-radius: 2px !important;
     box-shadow: none !important;
+  }
+  #app main :is([data-test="rank-badge"], [data-rank-chip], .rank-badge):not(:where(.prose *, .tiptap *, [contenteditable] *)) {
+    color: var(--portal-link) !important;
   }
   :scope[data-mdt-portal-section="manuals"] #app main :is(div, section)[class*="border-state-success/"][class*="bg-state-success/"]:not(:where(.prose *, .tiptap *)) {
     background: color-mix(in srgb, var(--portal-positive) 8%, var(--mdt-portal-field)) !important;
@@ -1139,6 +1869,294 @@ html[data-mdt-lspd-skin]:is([data-mdt-lspd-skin="p1dark"], [data-mdt-lspd-skin="
   #app main .casefile-v2 .rst .rshd {
     color: var(--portal-notice) !important;
   }
+  ${PORTAL_INTELLIGENCE_TABLE},
+  #app main :is([data-stat-strip], [data-intel-asking-card]),
+  ${PORTAL_CASE_FORM},
+  ${PORTAL_CASE_DRAWER} [data-v2-register-list],
+  ${PORTAL_CASE_FRONT} :is(.pkcd, .pkthr2, [data-v2-exhibit], [data-dossier-detail]),
+  ${PORTAL_CASE_REVIEW} :is(section.card, [data-v2-log], .stand .ico),
+  ${PORTAL_CCR_REPORT} :is(section.card, .fgrid) {
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_INTELLIGENCE_TABLE} :is(thead, th),
+  ${PORTAL_CASE_FORM} .pft,
+  ${PORTAL_CASE_FRONT} :is(.pkch, .spob) {
+    background: var(--portal-window) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 0 !important;
+  }
+  ${PORTAL_JOINED_PANEL},
+  ${PORTAL_JOINED_PANEL} > ${PORTAL_PANEL_FOOTER} {
+    border-radius: 0 !important;
+  }
+  ${PORTAL_CASE_FORM},
+  ${PORTAL_CASE_FRONT} :is([data-v2-exhibit], [data-dossier-detail]),
+  ${PORTAL_CCR_REPORT} .fgrid {
+    background: var(--mdt-portal-field) !important;
+  }
+  ${PORTAL_CCR_REPORT} [data-ccr-crimes] :is(th, td) {
+    padding-inline: 10px !important;
+  }
+  ${PORTAL_COMMUNITY_REFERENCE} {
+    display: flex !important;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    overflow: visible !important;
+    white-space: normal !important;
+  }
+  ${PORTAL_COMMUNITY_REFERENCE} > .age {
+    display: block !important;
+    color: var(--mdt-portal-text-muted) !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  ${PORTAL_COMMUNITY_REFERENCE} > .st.ok {
+    background: color-mix(in srgb, var(--portal-positive) 10%, var(--mdt-portal-field)) !important;
+    color: var(--portal-positive) !important;
+    border: 1px solid color-mix(in srgb, var(--portal-positive) 48%, var(--mdt-portal-field)) !important;
+    border-radius: 2px !important;
+    padding: 2px 6px !important;
+  }
+  ${PORTAL_CONSOLE_RANK} {
+    background: var(--portal-inset) !important;
+    color: var(--portal-link) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_CONSOLE_RANK} > span.rounded-full { background: currentColor !important; }
+  ${PORTAL_CONSOLE_GROUP} { padding: 14px 16px !important; }
+  ${PORTAL_CONSOLE_GROUP} > div:first-child { padding-inline: 0 !important; }
+  ${PORTAL_CONSOLE_GROUP} > ul { gap: 8px !important; }
+  ${PORTAL_CONSOLE_TILE},
+  ${PORTAL_CONSOLE_TILE} > a[data-quick-tile] {
+    border-radius: 2px !important;
+  }
+  ${PORTAL_CONSOLE_TILE} {
+    background: var(--portal-inset) !important;
+    border-color: var(--mdt-portal-border) !important;
+    gap: 8px !important;
+    padding-inline-end: 7px !important;
+  }
+  ${PORTAL_CONSOLE_TILE}:is(:hover, :focus-within) {
+    background: var(--portal-control-hover) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_CONSOLE_TILE} > a[data-quick-tile] > span:first-child {
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_CONSOLE_TILE} > button[data-form-bookmark] {
+    inline-size: 30px !important;
+    block-size: 30px !important;
+  }
+  ${PORTAL_CASE_FORM} :is([data-open-case-title], [data-open-case-unit]) {
+    min-block-size: 34px !important;
+    border: 1px solid var(--mdt-portal-field-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_CASE_FORM} [data-open-case-unit] { padding-inline: 8px !important; }
+  ${PORTAL_CASE_FRONT} [data-v2-row].pkrow {
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 0 !important;
+  }
+  ${PORTAL_CASE_FRONT} [data-v2-row].pkrow:first-child {
+    border-start-start-radius: 2px !important;
+    border-start-end-radius: 2px !important;
+  }
+  ${PORTAL_CASE_FRONT} [data-v2-row].pkrow:last-child {
+    border-end-start-radius: 2px !important;
+    border-end-end-radius: 2px !important;
+  }
+  ${PORTAL_CASE_FRONT} .spob:is(:hover, :focus-visible) {
+    background: var(--portal-control-hover) !important;
+  }
+  ${PORTAL_CCR_REPORT} :is([data-ccr-lane], [data-ccr-status], [data-ccr-not-interested-why], .fv) {
+    border-radius: 2px !important;
+  }
+  ${PORTAL_CCR_REPORT} :is([data-ccr-lane], [data-ccr-status]).bl {
+    background: color-mix(in srgb, var(--portal-info) 8%, var(--mdt-portal-field)) !important;
+    color: var(--portal-info) !important;
+    border-color: color-mix(in srgb, var(--portal-info) 45%, var(--mdt-portal-field)) !important;
+  }
+  :scope[data-mdt-portal-section="discussions"] ${PORTAL_POST}:is(.glass-focus, :target) {
+    border-color: var(--portal-selection-edge) !important;
+  }
+  #app main [data-announcement-card][class~="border-l-[3px]"] {
+    border-inline-start: 3px solid var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_INTELLIGENCE_TABLE} tbody > tr:hover {
+    background: var(--portal-control-hover) !important;
+  }
+  ${PORTAL_INTELLIGENCE_TABLE} tbody > tr:has(> td:is(.none, [data-desk-empty])) {
+    background: var(--mdt-portal-field) !important;
+  }
+  #app main ${PORTAL_INTELLIGENCE_LIST} .tabs2 > button > i {
+    background: var(--portal-inset) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  ${PORTAL_CASE_DRAWER} [data-v2-register-row] {
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 0 !important;
+  }
+  ${PORTAL_CASE_DRAWER} [data-v2-register-row]:is(:hover, :focus-visible) {
+    background: var(--mdt-portal-hover) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  ${PORTAL_PANEL_ACTIONS.join(',\n  ')},
+  ${PORTAL_CASE_DRAWER} select.sel {
+    box-sizing: border-box !important;
+    background: var(--portal-button) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+  }
+  ${PORTAL_PANEL_ACTIONS.map(selector => selector + ':where(button)').join(',\n  ')} {
+    appearance: none !important;
+  }
+  ${PORTAL_INTELLIGENCE_ACTIONS} {
+    background: var(--portal-inset) !important;
+    filter: none !important;
+  }
+  ${PORTAL_CASE_DESK_CONTROLS} {
+    min-block-size: 32px !important;
+    background: var(--portal-button) !important;
+  }
+  ${PORTAL_RECORDS} .record-hue {
+    --record-hue-ink: var(--portal-link) !important;
+  }
+  ${PORTAL_RECORDS} main [data-category-header] .crumb a {
+    color: var(--portal-link) !important;
+  }
+  ${PORTAL_RECORDS} main [data-category-description],
+  ${PORTAL_RECORDS} main .rx-page header > .sub {
+    border-block-end-color: var(--mdt-portal-border) !important;
+  }
+  ${PORTAL_RECORDS} main .record-hue-hero {
+    background: var(--portal-window) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_RECORDS} main :is(.record-hue-tile, .record-hue-tag, .record-hue-disc, .gh > i) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-link) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_RECORDS} main [data-category-list] .gh > :is(svg, i) {
+    color: var(--portal-link) !important;
+  }
+  ${PORTAL_RECORDS} main [data-category-list] tr:has(.gh) > td {
+    border-inline-start-color: var(--mdt-portal-border) !important;
+  }
+  #app main .intel-db .xcard {
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+  }
+  #app main .intel-db :is([data-intel-submit], [data-intel-submit-against], [data-intel-submit-go]),
+  ${PORTAL_RECORDS} main :is([data-record-new], [data-record-open]) {
+    min-block-size: 30px !important;
+  }
+  #app main :is(.intel-db .xpri, .intel-db .xsec .cnt, [data-desk-flag]) {
+    --portal-badge-ink: var(--portal-info);
+    background: color-mix(in srgb, var(--portal-badge-ink) 9%, var(--mdt-portal-field)) !important;
+    color: var(--portal-badge-ink) !important;
+    border: 1px solid color-mix(in srgb, var(--portal-badge-ink) 45%, var(--mdt-portal-field)) !important;
+    border-radius: 2px !important;
+  }
+  #app main .intel-db .xpri.medium,
+  #app main [data-desk-flag]:has(> .lucide-lock) { --portal-badge-ink: var(--portal-notice); }
+  #app main .intel-db .xpri:is(.high, .urgent) { --portal-badge-ink: var(--portal-negative); }
+  #app main .intel-db .xsec .cnt { --portal-badge-ink: var(--mdt-portal-text-muted); }
+  #app main [data-desk] button[data-desk-open-case-toggle] {
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_POST} footer > button {
+    min-block-size: 32px !important;
+    padding: 3px 8px !important;
+  }
+  #app main ${PORTAL_INTELLIGENCE_LIST} :is(.sel, .chipt, .sort > button),
+  ${PORTAL_CASE_DRAWER} :is(button.btn, select.sel) {
+    min-block-size: 32px !important;
+    padding-inline: 9px !important;
+  }
+  ${PORTAL_CASE_DRAWER} button.btn.pri,
+  ${PORTAL_CASE_FORM} button[data-open-case-submit],
+  ${PORTAL_RECORD_ACTIONS}:is(.gold, [data-record-new]),
+  ${PORTAL_INTEL_ACTIONS}:is([data-intel-submit], [data-intel-submit-go]) {
+    background: var(--portal-primary) !important;
+    color: var(--portal-primary-text) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_PANEL_ACTIONS.map(selector => selector + ':is(:hover, :focus-visible):where(:not(:disabled, [aria-disabled="true"]))').join(',\n  ')} {
+    background: var(--portal-control-hover) !important;
+    color: var(--mdt-portal-text) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_INTELLIGENCE_ACTIONS}:is(.set, .on, [aria-expanded="true"], [aria-pressed="true"]) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_INTEL_ACTIONS}:is(.on, [aria-pressed="true"], [aria-selected="true"]) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+    border-color: var(--portal-selection-edge) !important;
+  }
+  ${PORTAL_INTELLIGENCE_MENU} {
+    background: var(--mdt-portal-field) !important;
+    color: var(--mdt-portal-text) !important;
+    border: 1px solid var(--mdt-portal-border) !important;
+    border-radius: 2px !important;
+    box-shadow: 0 3px 8px #0004 !important;
+  }
+  ${PORTAL_INTELLIGENCE_MENU} .ulist[role="listbox"] {
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  ${PORTAL_INTELLIGENCE_OPTION} {
+    background: transparent !important;
+    color: var(--mdt-portal-text) !important;
+    border-radius: 2px !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+  }
+  ${PORTAL_INTELLIGENCE_OPTION}:is(:hover, :focus-visible):where(:not(:disabled, [aria-disabled="true"])) {
+    background: var(--portal-control-hover) !important;
+    color: var(--mdt-portal-text) !important;
+  }
+  ${PORTAL_INTELLIGENCE_OPTION}:is(.on, [aria-selected="true"], [data-highlighted]) {
+    background: var(--portal-selected) !important;
+    color: var(--portal-selected-text) !important;
+  }
+  ${PORTAL_INTELLIGENCE_OPTION}:focus-visible { outline-offset: -2px !important; }
+  ${PORTAL_INTELLIGENCE_TABLE} .th,
+  ${PORTAL_CASE_DRAWER} .prl,
+  ${PORTAL_CASE_FRONT} :is(.prl, .pktl) {
+    --portal-tag-ink: var(--mdt-portal-text-muted);
+    background: color-mix(in srgb, var(--portal-tag-ink) 8%, var(--mdt-portal-field)) !important;
+    color: var(--portal-tag-ink) !important;
+    border: 1px solid color-mix(in srgb, var(--portal-tag-ink) 45%, var(--mdt-portal-field)) !important;
+    border-radius: 2px !important;
+  }
+  ${PORTAL_INTELLIGENCE_TABLE} .th.lo { --portal-tag-ink: var(--portal-info); }
+  ${PORTAL_INTELLIGENCE_TABLE} .th.md { --portal-tag-ink: var(--portal-notice); }
+  ${PORTAL_INTELLIGENCE_TABLE} .th.hi { --portal-tag-ink: var(--portal-negative); }
+  ${PORTAL_CASE_DRAWER} .prl.r-involved_officer,
+  ${PORTAL_CASE_FRONT} .prl.r-involved_officer { --portal-tag-ink: var(--portal-positive); }
 
   :scope[data-mdt-portal-section="generators"] ${PORTAL_GENERATOR_TILE},
   :scope[data-mdt-portal-section="generators"] ${PORTAL_GENERATOR_TILE} > span.border:has(> svg) {

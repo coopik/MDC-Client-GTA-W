@@ -205,12 +205,23 @@ body {
 
 .hist-tools { flex-wrap: wrap; }
 
-#upd-panel .hist-tools {
-  margin-top: 5px;
-  gap: 5px;
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-
-#upd-panel .opt-note { margin-bottom: 4px; }
+.update-actions > button:disabled {
+  opacity: .6;
+  cursor: default;
+}
+.update-status {
+  min-width: 0;
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.update-status:empty { margin: 0; }
+#upd-panel .opt-note { margin-bottom: 6px !important; }
 
 .btn-sm:hover { background: var(--btn-hover); }
 

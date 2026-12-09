@@ -1617,21 +1617,24 @@ function renderUpdate(res) {
   panel.innerHTML =
     '<p class="opt-note"><b>Version ' + esc(res.latest) + ' is available.</b>' +
     (res.notes ? '<br>' + esc(res.notes.slice(0, 300)) : '') + '</p>' +
-    '<div class="hist-tools">' +
+    '<div class="update-actions">' +
     '<button class="btn-sm" id="upd-go">Update Now' + size + '</button>' +
     '<button class="btn-sm" id="upd-page">Open Release Page</button>' +
-    '<span class="hist-count" id="upd-note"></span>' +
-    '</div>'
+    '</div>' +
+    '<div class="update-status" id="upd-note" role="status"></div>'
   on(el('upd-page'), 'click', () => window.mdt.openExternal(res.page))
   on(el('upd-go'), 'click', () => installUpdate(res))
 }
 
 async function installUpdate(res) {
   const note = el('upd-note')
+  const button = el('upd-go')
   if (!res.asset || !res.asset.url) {
     window.mdt.openExternal(res.page)
     return
   }
+  if (button?.disabled) return
+  if (button) button.disabled = true
   if (note) note.textContent = 'Downloading ' + res.asset.name + '...'
   let out = null
   try {
@@ -1644,6 +1647,7 @@ async function installUpdate(res) {
     playSound('save')
     return
   }
+  if (button) button.disabled = false
   if (note) note.textContent = 'Download failed: ' + ((out && out.error) || 'unknown error')
   playSound('error')
 }
@@ -1687,11 +1691,11 @@ function showAbout() {
     '</table>' +
     '<p>Desktop client for the GTA World Web MDC. Sign-in is handled by the MDC site itself; ' +
     'no credentials are stored by this application.</p>' +
-    '<div class="hist-tools">' +
+    '<div class="update-actions">' +
     '<button class="btn-sm" id="upd-check">Check for Updates</button>' +
     '<button class="btn-sm" id="upd-repo">Project Page</button>' +
-    '<span class="hist-count" id="upd-status"></span>' +
     '</div>' +
+    '<div class="update-status" id="upd-status" role="status"></div>' +
     '<div id="upd-panel"></div>')
   on(el('upd-check'), 'click', () => runUpdateCheck(false))
   on(el('upd-repo'), 'click', () => window.mdt.openExternal(REPO_URL))
